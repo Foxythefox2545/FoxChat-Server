@@ -54,3 +54,15 @@ A VideoLand identity must not be linked to an existing FoxChat account based onl
 ## Important status
 
 This is a development scaffold, not a production-ready messaging service. The FoxID code requires a real OIDC issuer and client registration. Production still needs HTTPS, database migrations, CSRF and session hardening, authorization, rate limits, tests, and deployment. The API does not become an always-on server merely by being stored on GitHub.
+
+
+## Static web preview
+
+A first FoxChat browser interface is available in `docs/`:
+- Sign-in and create-account screen (visual preview only).
+- Local chat-layout demo with messages kept only in the current page.
+- VideoLand button marked as coming soon.
+
+To publish it for free, open **Settings → Pages**, choose **Deploy from a branch**, select **main** and **/docs**, then save. GitHub will show the published URL in the Pages settings.
+
+**Security note:** the preview does not connect to FoxID or the server. It does not submit or store credentials. Do not enter a real password. Real accounts and remote messaging require the backend to be deployed and configured separately.
