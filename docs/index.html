@@ -331,10 +331,22 @@ async function showTab(t,b){
 
 
 async function checkFoxAdmin(){
- const nav=document.getElementById('adminNav');if(nav)nav.style.display='none';
+ const nav=document.getElementById('adminNav');
+ if(!nav)return;
+ nav.style.display='none';
  if(!authToken())return;
- try{const info=await api('/admin/me');if(nav&&info.is_admin)nav.style.display='block';}
- catch(e){if(nav)nav.style.display='none';}
+ // Show the entry immediately for the configured admin account. The server
+ // still verifies every admin API request, so this is navigation only.
+ const signedInName=(document.getElementById('helloName')?.textContent||'').trim().toLowerCase();
+ if(signedInName==='foxythefox2545')nav.style.display='block';
+ try{
+  const info=await api('/admin/me');
+  nav.style.display=info.is_admin?'block':'none';
+ }catch(e){
+  // Keep the entry visible for the known admin if the API is waking up/offline;
+  // opening it will show the server's real authorization/connection response.
+  if(signedInName==='foxythefox2545')nav.style.display='block';
+ }
 }
 async function renderFoxAdmin(){
  const body=document.getElementById('tabBody');
