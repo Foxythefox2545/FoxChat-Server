@@ -239,7 +239,7 @@ async function postReel(){
 }
 async function restoreRememberedLogin(){const token=localStorage.getItem('foxid_access_token');if(!token)return;try{const r=await fetch(FOXID_API+'/accounts/me',{headers:{'Authorization':'Bearer '+token}});if(!r.ok)throw new Error('expired');const a=await r.json();document.getElementById('helloName').textContent=a.username;document.getElementById('loginScreen').style.display='none';document.getElementById('appScreen').classList.add('active');checkFoxAdmin();toast('خوش برگشتی، '+a.username+'!');}catch(e){localStorage.removeItem('foxid_access_token');}}
 restoreRememberedLogin();
-if('serviceWorker' in navigator){window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('./sw.js?v=foxchat-v7',{updateViaCache:'none'});await reg.update();if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});}catch(e){console.warn('FoxChat update check failed',e);}});}
+if('serviceWorker' in navigator){window.addEventListener('load',async()=>{try{const reg=await navigator.serviceWorker.register('./sw.js?v=foxchat-v8',{updateViaCache:'none'});await reg.update();if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});}catch(e){console.warn('FoxChat update check failed',e);}});}
 
 // Reliable startup animation for browser tabs and installed Android shortcuts.
 (function(){
