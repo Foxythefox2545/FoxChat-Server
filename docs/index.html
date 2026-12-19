@@ -400,8 +400,11 @@ function renderCallTab(){
  document.getElementById('tabBody').innerHTML='<div class="feature"><b>📞 تماس‌های FoxChat</b><p class="sub">برای تماس، ابتدا گفتگوی دوستت را باز کن و دکمهٔ تماس صوتی یا تصویری را بزن. تماس گروهی هنوز پشتیبانی نمی‌شود.</p><div id="callArea"></div></div>';
 }
 async function showTab(t,b){
- document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));if(b)b.classList.add('active');
- document.getElementById('tabTitle').textContent=t;
+ document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));
+ if(b)b.classList.add('active');
+ const title=document.getElementById('tabTitle');
+ const body=document.getElementById('tabBody');
+ if(title)title.textContent=t;
  if(chatPoll){clearInterval(chatPoll);chatPoll=null;}
  if(t==='چت‌ها'){await renderChats();return;}
  if(t==='استوری‌ها'){foxClearMediaUrls();await renderStories();return;}
@@ -409,7 +412,9 @@ async function showTab(t,b){
  if(t==='استیکر و GIF'){renderStickerGifStudio();return;}
  if(t==='تماس‌ها'){renderCallTab();return;}
  if(t==='مدیریت'){await renderFoxAdmin();return;}
- if(t==='پروفایل'){document.getElementById('tabBody').innerHTML='<div class="feature"><b>👤 '+safe(document.getElementById('helloName').textContent)+'</b><br>حساب FoxID متصل است.<br><button class="secondary" onclick="logout()">خروج از حساب</button></div>';return;}
+ if(t==='پروفایل'){await renderProfile();return;}
+ if(t==='تنظیمات'){renderSettings();return;}
+ if(body){body.innerHTML='<div class="feature">این بخش هنوز آماده نشده است.</div>';}
 }
 
 
