@@ -30,9 +30,24 @@ main{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;align-items:stretc
 .studio-actions{display:flex;gap:8px;flex-wrap:wrap}
 .studio-actions button{flex:1;min-width:120px}
 @media(max-width:760px){.studio-grid{grid-template-columns:1fr}}
+
+/* FoxChat animated startup splash */
+#foxSplash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 42%,#123c56 0,#081a2a 48%,#04101b 100%);opacity:1;visibility:visible;transition:opacity .55s ease,visibility .55s ease}
+#foxSplash.is-gone{opacity:0;visibility:hidden;pointer-events:none}
+#foxSplash .splash-orbit{position:absolute;width:min(78vw,360px);aspect-ratio:1;border:1px solid #22c7e944;border-radius:50%;animation:foxOrbit 5s linear infinite}
+#foxSplash .splash-orbit:before,#foxSplash .splash-orbit:after{content:"";position:absolute;inset:18px;border:1px dashed #278cff66;border-radius:50%;animation:foxOrbit 8s linear infinite reverse}
+#foxSplash .splash-orbit:after{inset:42px;border-style:solid;border-color:#22c7e933}
+#foxSplash .splash-core{position:relative;display:grid;justify-items:center;gap:18px;animation:foxFloat 1.8s ease-in-out infinite}
+#foxSplash .splash-logo{width:104px;height:104px;border-radius:32px;display:grid;place-items:center;font-size:58px;font-weight:900;color:#041522;background:linear-gradient(140deg,#55e8f4,#278cff);box-shadow:0 0 35px #22c7e966,0 0 90px #278cff33;animation:foxPulse 1.65s ease-in-out infinite}
+#foxSplash .splash-word{font:800 27px Tahoma,Arial,sans-serif;letter-spacing:2px;color:#effbff;text-shadow:0 0 22px #22c7e966}
+#foxSplash .splash-caption{font:12px Tahoma,Arial,sans-serif;color:#91b8cb;letter-spacing:3px}
+#foxSplash .splash-track{width:118px;height:3px;border-radius:8px;background:#1a3b50;overflow:hidden;margin-top:3px}
+#foxSplash .splash-track:after{content:"";display:block;width:42%;height:100%;border-radius:8px;background:#37d8ee;box-shadow:0 0 12px #37d8ee;animation:foxLoad 1.35s ease-in-out infinite}
+@keyframes foxOrbit{to{transform:rotate(360deg)}}@keyframes foxFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}@keyframes foxPulse{0%,100%{transform:scale(1);box-shadow:0 0 35px #22c7e966,0 0 90px #278cff33}50%{transform:scale(1.055);box-shadow:0 0 55px #22c7e9aa,0 0 115px #278cff55}}@keyframes foxLoad{0%{transform:translateX(-130%)}100%{transform:translateX(300%)}}
+@media(prefers-reduced-motion:reduce){#foxSplash *{animation:none!important}#foxSplash{transition:none}}
 </style>
 </head>
-<body>
+<body>\n<div id="foxSplash" aria-label="FoxChat is starting"><div class="splash-orbit"></div><div class="splash-core"><div class="splash-logo">狐</div><div class="splash-word">FoxChat</div><div class="splash-caption">CONNECT EVERYTHING</div><div class="splash-track"></div></div></div>
 <div class="wrap">
 <header class="top"><div class="brand"><div class="logo">狐</div><span>FoxChat</span></div><div class="tag">نسخه نمایشی · Demo 0.1</div></header>
 <main id="loginScreen">
@@ -159,6 +174,9 @@ async function postReel(){
 async function restoreRememberedLogin(){const token=localStorage.getItem('foxid_access_token');if(!token)return;try{const r=await fetch(FOXID_API+'/accounts/me',{headers:{'Authorization':'Bearer '+token}});if(!r.ok)throw new Error('expired');const a=await r.json();document.getElementById('helloName').textContent=a.username;document.getElementById('loginScreen').style.display='none';document.getElementById('appScreen').classList.add('active');checkFoxAdmin();toast('خوش برگشتی، '+a.username+'!');}catch(e){localStorage.removeItem('foxid_access_token');}}
 restoreRememberedLogin();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+
+// Dismiss the animated startup screen after the app shell is ready.
+(function(){const splash=document.getElementById('foxSplash');if(!splash)return;const finish=()=>splash.classList.add('is-gone');window.addEventListener('load',()=>setTimeout(finish,1450),{once:true});setTimeout(finish,3600);})();
 </script>
 
 <style>
