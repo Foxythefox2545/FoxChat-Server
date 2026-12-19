@@ -122,7 +122,7 @@ async function submitFoxID(){
 }
 function demoLogin(){let n=document.getElementById('demoName').value.trim()||'Foxy';document.getElementById('helloName').textContent=n;document.getElementById('loginScreen').style.display='none';document.getElementById('appScreen').classList.add('active')}
 function logout(){localStorage.removeItem('foxid_access_token');sessionStorage.removeItem('foxid_access_token');if(chatPoll)clearInterval(chatPoll);activeConversation=null;document.getElementById('appScreen').classList.remove('active');document.getElementById('loginScreen').style.display='grid'}
-function showTab(t,b){document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById('tabTitle').textContent=t;let body=document.getElementById('tabBody');if(chatPoll){clearInterval(chatPoll);chatPoll=null;}if(t==='چت‌ها'){renderChats();return;}if(t==='استوری‌ها'){renderStories();return;}if(t==='ویدئوهای کوتاه'){renderReels();return;}if(t==='تماس‌ها'){body.innerHTML='<div class="feature"><b>📞 تماس صوتی و تصویری</b><br>تماس امن در مرحلهٔ بعد با WebRTC و سرور سیگنالینگ اضافه می‌شود.</div>';return;}if(t==='پروفایل'){renderProfile();return;}if(t==='تنظیمات'){renderSettings();return;}}
+
 
 function renderSettings(){
  const body=document.getElementById('tabBody');
