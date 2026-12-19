@@ -81,6 +81,9 @@ class CallSignal(Base):
 class MessageInput(BaseModel):
     body: str = Field(min_length=1, max_length=4000)
 
+class MessageEditInput(BaseModel):
+    body: str = Field(min_length=1, max_length=4000)
+
 class ConversationInput(BaseModel):
     username: str = Field(min_length=3, max_length=32)
 
@@ -198,7 +201,8 @@ def list_messages(conversation_id: int, before_id: int | None = None, limit: int
         result.append({"id": m.id, "sender": sender.username if sender else "unknown", "body": m.body,
                        "created_at": m.created_at, "edited_at": m.edited_at,
                        "media_id": attachment.media_id if attachment else None,
-                       "media_type": attachment.kind if attachment else None})
+                       "media_type": attachment.kind if attachment else None,
+                        "is_mine": m.sender_id == user.id})
     return result
 
 @router.post("/chat/conversations/{conversation_id}/messages", status_code=201)
@@ -211,6 +215,47 @@ def send_message(conversation_id: int, payload: MessageInput, db: Session = Depe
     db.commit()
     db.refresh(message)
     return {"id": message.id, "sender": user.username, "body": message.body, "created_at": message.created_at}
+
+@router.patch("/chat/conversations/{conversation_id}/messages/{message_id}")
+def edit_message(conversation_id: int, message_id: int, payload: MessageEditInput,
+                 db: Session = Depends(get_db), user: User = Depends(current_account)):
+    member_conversation(db, conversation_id, user.id)
+    message = db.get(Message, message_id)
+    if message is None or message.conversation_id != conversation_id:
+        raise HTTPException(status_code=404, detail="Message not found.")
+    if message.sender_id != user.id:
+        raise HTTPException(status_code=403, detail="You can only edit your own messages.")
+    if message.message_type != "text":
+        raise HTTPException(status_code=400, detail="Only text messages can be edited.")
+    body = payload.body.strip()
+    if not body:
+        raise HTTPException(status_code=400, detail="Message cannot be empty.")
+    message.body = body
+    message.edited_at = utc_now()
+    db.commit()
+    return {"id": message.id, "body": message.body, "edited_at": message.edited_at}
+
+
+@router.delete("/chat/conversations/{conversation_id}/messages/{message_id}")
+def delete_message(conversation_id: int, message_id: int,
+                   db: Session = Depends(get_db), user: User = Depends(current_account)):
+    member_conversation(db, conversation_id, user.id)
+    message = db.get(Message, message_id)
+    if message is None or message.conversation_id != conversation_id:
+        raise HTTPException(status_code=404, detail="Message not found.")
+    if message.sender_id != user.id:
+        raise HTTPException(status_code=403, detail="You can only delete your own messages.")
+    attachment = db.scalar(select(MessageMedia).where(MessageMedia.message_id == message.id))
+    if attachment:
+        asset = db.get(MediaAsset, attachment.media_id)
+        db.delete(attachment)
+        db.flush()
+        if asset is not None and asset.owner_id == user.id:
+            db.delete(asset)
+    db.delete(message)
+    db.commit()
+    return {"deleted": True, "id": message_id}
+
 
 @router.post("/chat/conversations/{conversation_id}/messages/media", status_code=201)
 async def send_media_message(conversation_id: int, file: UploadFile = File(...),
