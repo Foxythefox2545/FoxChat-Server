@@ -1,68 +1,70 @@
-# FoxChat Server
+# FoxChat
 
-Private backend foundation for **FoxChat**.
+FoxChat is a chat project with a static GitHub Pages interface and a separately hosted FastAPI backend.
 
-## Current foundation
+## Current status
 
-- FastAPI application with interactive API docs.
-- SQLite for local development and PostgreSQL support through `DATABASE_URL`.
-- Initial relational schema for users, conversations, members, and messages.
-- **FoxID-first sign-in scaffold** using OpenID Connect (OIDC).
-- External provider identities are stored separately; FoxChat never stores provider passwords.
-- Local database files, uploads, and environment secrets are excluded from Git.
+- **Website:** static interface in `docs/index.html`; GitHub Pages should publish from `main /docs`.
+- **FoxID API:** separate FastAPI service under `FoxID/`; username-and-password registration and login endpoints are implemented.
+- **Database:** FoxID is configured to use PostgreSQL in the hosted environment. Local development defaults to SQLite.
+- **Messaging:** chat rows, stories, reels, and calls in the website are still demo placeholders. Real-time or persisted messaging is not implemented yet.
+- **VideoLand:** login provider is not connected.
+- **FoxChat OIDC login:** the older `app/auth/foxid.py` module expects FoxID to be a standards-compatible OIDC issuer. Current FoxID is not yet a full OIDC provider, so this older flow is not ready.
 
-## FoxID setup
+## Website
 
-FoxID is the first login provider. This integration expects FoxID to expose a standards-compatible OpenID Connect issuer.
+GitHub Pages is a static host. The site source is `docs/index.html` and it calls the FoxID API at:
 
-1. Register FoxChat as an OIDC client in FoxID.
-2. Allow this callback URL for local development: `http://localhost:8000/auth/foxid/callback`.
-3. Copy the issuer URL, client ID, and client secret into your private `.env` file as `FOXID_ISSUER`, `FOXID_CLIENT_ID`, and `FOXID_CLIENT_SECRET`.
-4. Set `SESSION_SECRET` to a long random secret.
-5. Start the server and open `/auth/foxid/login`.
+`https://foxid-api.onrender.com/api/v1`
 
-The exact issuer URL and client registration steps depend on the FoxID service configuration. The integration remains unavailable until those values are supplied.
+For GitHub Pages, configure **Settings → Pages → Deploy from a branch → main → /docs**.
 
-## Run locally
+The page supports FoxID account registration and login. Use a unique test password; never reuse a password from another service. The demo-entry button only opens local sample content and does not create an account.
 
-Requires Python 3.10 or newer.
+## FoxID API
+
+Source folder: `FoxID/`
+
+Endpoints:
+
+- `GET /health`
+- `POST /api/v1/accounts/register` — username and password only
+- `POST /api/v1/accounts/login`
+- `GET /api/v1/accounts/me` — requires a Bearer access token
+
+Account rules:
+
+- Username: 3–32 characters; English letters, numbers, dot, underscore, and hyphen.
+- Password: 10–128 characters.
+- No email address or phone number is collected.
+- Passwords are stored as Argon2 hashes.
+
+The service needs the following environment configuration in its host: `FOXID_SECRET`, `FOXID_TOKEN_ISSUER`, `FOXID_TOKEN_AUDIENCE`, `FOXID_ALLOWED_ORIGINS`, and `FOXID_DATABASE_URL`. Keep all secret values private and never commit them.
+
+## Older FoxChat backend
+
+The `app/` folder contains an early FastAPI backend and an OIDC sign-in scaffold. It is not yet connected to the FoxID username/password API. Its database schema includes users, external identities, conversations, members, and messages, but there are no working messaging endpoints yet.
+
+## Tests
+
+FoxID tests run through GitHub Actions when files under `FoxID/` change. The latest recorded test run passed. A documentation-only change does not run that test workflow.
+
+## Local development
+
+FoxID:
 
 ```bash
+cd FoxID
 python -m venv .venv
 pip install -r requirements.txt
-```
-
-Copy `.env.example` to `.env`, fill in the private FoxID settings, then run:
-
-```bash
 uvicorn app.main:app --reload
 ```
 
-Open `http://127.0.0.1:8000/docs` for API documentation and `http://127.0.0.1:8000/health` for the health check.
+Older FoxChat backend:
 
-## Database configuration
+```bash
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
 
-For PostgreSQL, set `DATABASE_URL` to the private connection URL supplied by your database host. Never commit the real URL, passwords, API keys, client secrets, or tokens. Configure production secrets in the hosting provider's environment settings.
-
-## Authentication order
-
-1. FoxID (first).
-2. VideoLand (to be integrated after FoxID is configured and tested).
-
-A VideoLand identity must not be linked to an existing FoxChat account based only on matching email addresses. Account linking should require an authenticated confirmation flow.
-
-## Important status
-
-This is a development scaffold, not a production-ready messaging service. The FoxID code requires a real OIDC issuer and client registration. Production still needs HTTPS, database migrations, CSRF and session hardening, authorization, rate limits, tests, and deployment. The API does not become an always-on server merely by being stored on GitHub.
-
-
-## Static web preview
-
-A first FoxChat browser interface is available in `docs/`:
-- Sign-in and create-account screen (visual preview only).
-- Local chat-layout demo with messages kept only in the current page.
-- VideoLand button marked as coming soon.
-
-To publish it for free, open **Settings → Pages**, choose **Deploy from a branch**, select **main** and **/docs**, then save. GitHub will show the published URL in the Pages settings.
-
-**Security note:** the preview does not connect to FoxID or the server. It does not submit or store credentials. Do not enter a real password. Real accounts and remote messaging require the backend to be deployed and configured separately.
+Do not commit `.env`, database files, passwords, API keys, access tokens, or connection URLs.
