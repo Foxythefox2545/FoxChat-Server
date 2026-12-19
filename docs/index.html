@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#071522"><title>FoxChat — Demo</title>
+<meta name="theme-color" content="#071522"><meta name="description" content="FoxChat — پیام‌رسان اجتماعی"><link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>FoxChat</title>
 <style>
 :root{--bg:#071522;--panel:#0d2030;--panel2:#112a3e;--cyan:#22c7e9;--blue:#278cff;--text:#edf8ff;--muted:#91a9b9;--line:#1d3a50}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0,#12334a 0,transparent 35%),var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif;min-height:100vh}
@@ -23,7 +23,7 @@ main{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;align-items:stretc
 <strong id="authTitle">ورود با FoxID</strong>
 <p class="sub" style="margin:7px 0 10px">نام کاربری و رمز عبور حساب FoxID خودت را وارد کن.</p>
 <input class="input" id="foxUsername" autocomplete="username" placeholder="نام کاربری" maxlength="32">
-<input class="input" id="foxPassword" type="password" autocomplete="current-password" placeholder="رمز عبور (حداقل ۱۰ نویسه)" maxlength="128">
+<input class="input" id="foxPassword" type="password" autocomplete="current-password" placeholder="رمز عبور (حداقل ۱۰ نویسه)" maxlength="128"><label style="display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;margin:8px 0"><input id="rememberMe" type="checkbox"> مرا به خاطر بسپار (روی این دستگاه)</label>
 <div class="authactions"><button class="primary" id="authSubmit" onclick="submitFoxID()">ورود</button><button class="secondary" id="authMode" onclick="toggleAuthMode()">ساخت حساب</button></div>
 <div id="authStatus" class="status" role="status" aria-live="polite"></div>
 </div>
@@ -41,10 +41,10 @@ main{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;align-items:stretc
 <div class="chatrow"><div class="avatar">🐼</div><div><b>Sarah</b><br><small>🎙️ پیام صوتی</small></div></div>
 <div class="chatrow"><div class="avatar">🐸</div><div><b>Amir</b><br><small>یک ویدئو فرستاد</small></div></div>
 </div></div></div></section>
-<div class="foot">FoxChat · Connect Everything · Prototype only</div></div>
+<div class="foot">FoxChat · Connect Everything · نسخهٔ آزمایشی</div></div>
 <div class="toast" id="toast"></div>
 <script>
-const FOXID_API='https://foxid-api.onrender.com/api/v1';
+const FOXID_API='https://foxid-api.onrender.com/api/v1';\nconst FOXCHAT_API='https://foxchat-core-api.onrender.com/api';\nlet activeConversation=null;let chatPoll=null;\nfunction authToken(){return localStorage.getItem('foxid_access_token')||sessionStorage.getItem('foxid_access_token')||'';}\nasync function api(path,options={}){const token=authToken();const response=await fetch(FOXCHAT_API+path,{...options,headers:{'Content-Type':'application/json','Authorization':'Bearer '+token,...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.detail||'خطای ارتباط با سرور');return data;}\nfunction safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 let authMode='login';
 function toast(t){let x=document.getElementById('toast');x.textContent=t;x.style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>x.style.display='none',3000)}
 function showFoxID(){document.getElementById('authPanel').style.display='block';document.getElementById('foxUsername').focus();setAuthMode('login');}
@@ -66,7 +66,7 @@ async function submitFoxID(){
   const response=await foxFetch(FOXID_API+'/accounts/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(response.status===401?'نام کاربری یا رمز عبور اشتباه است.':(data.detail||'ورود ناموفق بود.'));
-  localStorage.setItem('foxid_access_token',data.access_token);
+  localStorage.removeItem('foxid_access_token');sessionStorage.removeItem('foxid_access_token');\n  if(document.getElementById('rememberMe').checked)localStorage.setItem('foxid_access_token',data.access_token);else sessionStorage.setItem('foxid_access_token',data.access_token);
   document.getElementById('helloName').textContent=username;
   document.getElementById('loginScreen').style.display='none';
   document.getElementById('appScreen').classList.add('active');
@@ -75,13 +75,18 @@ async function submitFoxID(){
  finally{button.disabled=false;button.textContent=authMode==='login'?'ورود':'ثبت‌نام';}
 }
 function demoLogin(){let n=document.getElementById('demoName').value.trim()||'Foxy';document.getElementById('helloName').textContent=n;document.getElementById('loginScreen').style.display='none';document.getElementById('appScreen').classList.add('active')}
-function logout(){localStorage.removeItem('foxid_access_token');document.getElementById('appScreen').classList.remove('active');document.getElementById('loginScreen').style.display='grid'}
-function showTab(t,b){document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById('tabTitle').textContent=t;let body=document.getElementById('tabBody');let content={
-'چت‌ها':'<div class="storyrow"><div class="story"><div class="ring"><span>＋</span></div>استوری من</div><div class="story"><div class="ring"><span>🦊</span></div>آرین</div><div class="story"><div class="ring"><span>🐼</span></div>سارا</div></div><div class="chatrow"><div class="avatar">🦊</div><div><b>Foxy Friend</b><br><small>سلام! به FoxChat خوش اومدی.</small></div></div><div class="chatrow"><div class="avatar">🐼</div><div><b>Sarah</b><br><small>🎙️ پیام صوتی</small></div></div>',
-'استوری‌ها':'<div class="feature"><b>⭕ استوری ۲۴ ساعته</b>اینجا عکس‌ها و ویدئوهای دوستانت نمایش داده می‌شوند. در نسخه واقعی، استوری‌ها پس از ۲۴ ساعت منقضی می‌شوند.</div>',
-'ویدئوهای کوتاه':'<div class="feature"><b>🎬 Fox Reels</b>جایگاه ویدئوهای کوتاه عمودی، لایک و دیدگاه‌ها.</div>',
-'تماس‌ها':'<div class="feature"><b>📞 تماس صوتی و تصویری</b>رابط تماس اینجا قرار می‌گیرد. تماس واقعی به سرور سیگنالینگ و WebRTC نیاز دارد.</div>',
-'پروفایل':'<div class="feature"><b>👤 '+document.getElementById('helloName').textContent+'</b><br>پروفایل نمایشی FoxChat<br><small>اتصال حساب FoxID یا VideoLand هنوز فعال نیست.</small></div>'
-};body.innerHTML=content[t]||''}
-</script>
-</body></html>
+function logout(){localStorage.removeItem('foxid_access_token');sessionStorage.removeItem('foxid_access_token');if(chatPoll)clearInterval(chatPoll);activeConversation=null;document.getElementById('appScreen').classList.remove('active');document.getElementById('loginScreen').style.display='grid'}
+function showTab(t,b){document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById('tabTitle').textContent=t;let body=document.getElementById('tabBody');if(chatPoll){clearInterval(chatPoll);chatPoll=null;}if(t==='چت‌ها'){renderChats();return;}if(t==='استوری‌ها'){renderStories();return;}if(t==='ویدئوهای کوتاه'){renderReels();return;}if(t==='تماس‌ها'){body.innerHTML='<div class="feature"><b>📞 تماس صوتی و تصویری</b><br>تماس امن در مرحلهٔ بعد با WebRTC و سرور سیگنالینگ اضافه می‌شود.</div>';return;}if(t==='پروفایل'){body.innerHTML='<div class="feature"><b>👤 '+safe(document.getElementById('helloName').textContent)+'</b><br>حساب FoxID متصل است.<br><button class="secondary" onclick="logout()">خروج از حساب</button></div>';return;}}
+async function renderChats(){const body=document.getElementById('tabBody');body.innerHTML='<p class="sub">در حال بارگذاری گفتگوها…</p><div style="display:flex;gap:8px"><input class="input" id="newChatUser" placeholder="نام کاربری دوستت"><button class="secondary" onclick="startChat()">شروع چت</button></div><div id="chatList"></div>';try{const rows=await api('/chat/conversations');document.getElementById('chatList').innerHTML=rows.map(c=>'<div class="chatrow" onclick="openChat('+c.id+')"><div class="avatar">💬</div><div><b>'+safe(c.members.filter(x=>x!==document.getElementById('helloName').textContent).join(', ')||c.title||'گفتگو')+'</b><br><small>'+safe(c.last_message||'هنوز پیامی نیست')+'</small></div></div>').join('')||'<p class="sub">هنوز گفتگویی نداری. نام کاربری دوستت را وارد کن.</p>'; }catch(e){document.getElementById('chatList').innerHTML='<p class="status error">'+safe(e.message)+'</p>';}}
+async function startChat(){const input=document.getElementById('newChatUser');const username=input.value.trim();if(!username)return;try{const c=await api('/chat/conversations',{method:'POST',body:JSON.stringify({username})});openChat(c.id);}catch(e){toast(e.message);}}
+async function openChat(id){activeConversation=id;const body=document.getElementById('tabBody');body.innerHTML='<button class="back" onclick="showTab(\'چت‌ها\',document.querySelector(\'.navbtn.active\'))">← بازگشت</button><div id="messages" style="min-height:220px;max-height:55vh;overflow:auto"></div><div style="display:flex;gap:8px;margin-top:12px"><input class="input" id="messageText" placeholder="پیامت را بنویس…" maxlength="4000"><button class="primary" style="width:auto" onclick="sendMessage()">ارسال</button></div>';await loadMessages();chatPoll=setInterval(loadMessages,5000);}
+async function loadMessages(){if(!activeConversation)return;try{const rows=await api('/chat/conversations/'+activeConversation+'/messages');const el=document.getElementById('messages');if(!el)return;el.innerHTML=rows.map(m=>'<div class="chatrow"><div><b>'+safe(m.sender)+'</b><br><span>'+safe(m.body)+'</span><br><small>'+new Date(m.created_at).toLocaleString()+'</small></div></div>').join('')||'<p class="sub">اولین پیام را بفرست!</p>';el.scrollTop=el.scrollHeight;}catch(e){toast(e.message);}}
+async function sendMessage(){const input=document.getElementById('messageText');const body=input.value.trim();if(!body||!activeConversation)return;input.disabled=true;try{await api('/chat/conversations/'+activeConversation+'/messages',{method:'POST',body:JSON.stringify({body})});input.value='';await loadMessages();}catch(e){toast(e.message);}finally{input.disabled=false;input.focus();}}
+async function renderStories(){const body=document.getElementById('tabBody');body.innerHTML='<div class="feature"><b>⭕ استوری ۲۴ ساعته</b><input class="input" id="storyCaption" placeholder="متن استوری"><button class="primary" onclick="postStory()">انتشار استوری متنی</button></div><div id="storyList"></div>';try{const rows=await api('/stories');document.getElementById('storyList').innerHTML=rows.map(s=>'<div class="chatrow"><div class="avatar">⭕</div><div><b>'+safe(s.username)+'</b><br>'+safe(s.caption)+'<br><small>تا '+new Date(s.expires_at).toLocaleString()+'</small></div></div>').join('')||'<p class="sub">هنوز استوری‌ای منتشر نشده.</p>';}catch(e){document.getElementById('storyList').innerHTML='<p class="status error">'+safe(e.message)+'</p>';}}
+async function postStory(){const caption=document.getElementById('storyCaption').value.trim();if(!caption)return;try{await api('/stories',{method:'POST',body:JSON.stringify({caption,media_type:'text'})});renderStories();}catch(e){toast(e.message);}}
+async function renderReels(){const body=document.getElementById('tabBody');body.innerHTML='<div class="feature"><b>🎬 Fox Reels</b><input class="input" id="reelCaption" placeholder="توضیح ویدئو"><input class="input" id="reelUrl" placeholder="لینک مستقیم ویدئو (https://…)"><button class="primary" onclick="postReel()">انتشار ویدئو</button></div><div id="reelList"></div>';try{const rows=await api('/reels');document.getElementById('reelList').innerHTML=rows.map(r=>'<div class="chatrow"><div class="avatar">🎬</div><div><b>'+safe(r.username)+'</b><br>'+safe(r.caption)+'<br><a href="'+safe(r.video_url)+'" target="_blank" rel="noopener">مشاهده ویدئو</a></div></div>').join('')||'<p class="sub">هنوز ویدئویی منتشر نشده.</p>';}catch(e){document.getElementById('reelList').innerHTML='<p class="status error">'+safe(e.message)+'</p>';}}
+async function postReel(){const caption=document.getElementById('reelCaption').value.trim();const video_url=document.getElementById('reelUrl').value.trim();try{await api('/reels',{method:'POST',body:JSON.stringify({caption,video_url})});renderReels();}catch(e){toast(e.message);}}
+async function restoreRememberedLogin(){const token=localStorage.getItem('foxid_access_token');if(!token)return;try{const r=await fetch(FOXID_API+'/accounts/me',{headers:{'Authorization':'Bearer '+token}});if(!r.ok)throw new Error('expired');const a=await r.json();document.getElementById('helloName').textContent=a.username;document.getElementById('loginScreen').style.display='none';document.getElementById('appScreen').classList.add('active');toast('خوش برگشتی، '+a.username+'!');}catch(e){localStorage.removeItem('foxid_access_token');}}
+restoreRememberedLogin();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+>
