@@ -52,6 +52,7 @@ function choose(p){if(p==='FoxID'){showFoxID();return;}toast('ورود با Vide
 function setAuthMode(mode){authMode=mode;document.getElementById('authTitle').textContent=mode==='login'?'ورود با FoxID':'ساخت حساب FoxID';document.getElementById('authSubmit').textContent=mode==='login'?'ورود':'ثبت‌نام';document.getElementById('authMode').textContent=mode==='login'?'ساخت حساب':'ورود به حساب';document.getElementById('foxPassword').autocomplete=mode==='login'?'current-password':'new-password';document.getElementById('authStatus').textContent='';document.getElementById('authStatus').className='status';}
 function toggleAuthMode(){setAuthMode(authMode==='login'?'register':'login');}
 function authMessage(message,isError=true){const el=document.getElementById('authStatus');el.textContent=message;el.className='status '+(isError?'error':'ok');}
+async function foxFetch(url,options={}){const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),15000);try{return await fetch(url,{...options,signal:controller.signal});}finally{clearTimeout(timer);}}
 async function submitFoxID(){
  const button=document.getElementById('authSubmit');const username=document.getElementById('foxUsername').value.trim();const password=document.getElementById('foxPassword').value;
  if(!/^[A-Za-z0-9._-]{3,32}$/.test(username)){authMessage('نام کاربری باید ۳ تا ۳۲ نویسه و فقط شامل حروف انگلیسی، عدد، نقطه، خط تیره یا زیرخط باشد.');return;}
@@ -59,21 +60,18 @@ async function submitFoxID(){
  button.disabled=true;button.textContent='لطفاً صبر کن…';
  try{
   if(authMode==='register'){
-   const reg=await fetch(FOXID_API+'/accounts/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+   const reg=await foxFetch(FOXID_API+'/accounts/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
    if(!reg.ok){const data=await reg.json().catch(()=>({}));throw new Error(reg.status===409?'این نام کاربری قبلاً گرفته شده است.':(data.detail||'ثبت‌نام ناموفق بود.'));}
   }
-  const response=await fetch(FOXID_API+'/accounts/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+  const response=await foxFetch(FOXID_API+'/accounts/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(response.status===401?'نام کاربری یا رمز عبور اشتباه است.':(data.detail||'ورود ناموفق بود.'));
   localStorage.setItem('foxid_access_token',data.access_token);
-  const me=await fetch(FOXID_API+'/accounts/me',{headers:{'Authorization':'Bearer '+data.access_token}});
-  if(!me.ok){localStorage.removeItem('foxid_access_token');throw new Error('توکن ورود تأیید نشد؛ دوباره تلاش کن.');}
-  const account=await me.json();
-  document.getElementById('helloName').textContent=account.username;
+  document.getElementById('helloName').textContent=username;
   document.getElementById('loginScreen').style.display='none';
   document.getElementById('appScreen').classList.add('active');
   toast(authMode==='register'?'حساب FoxID ساخته شد!':'با موفقیت وارد شدی!');
- }catch(error){authMessage(error.message||'ارتباط با سرور برقرار نشد.');}
+ }catch(error){authMessage(error.name==='AbortError'?'پاسخ سرور بیش از ۱۵ ثانیه طول کشید. دوباره تلاش کن.':(error.message||'ارتباط با سرور برقرار نشد.'));}
  finally{button.disabled=false;button.textContent=authMode==='login'?'ورود':'ثبت‌نام';}
 }
 function demoLogin(){let n=document.getElementById('demoName').value.trim()||'Foxy';document.getElementById('helloName').textContent=n;document.getElementById('loginScreen').style.display='none';document.getElementById('appScreen').classList.add('active')}
