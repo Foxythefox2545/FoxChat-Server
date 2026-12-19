@@ -175,8 +175,28 @@ async function restoreRememberedLogin(){const token=localStorage.getItem('foxid_
 restoreRememberedLogin();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 
-// Dismiss the animated startup screen after the app shell is ready.
-(function(){const splash=document.getElementById('foxSplash');if(!splash)return;const finish=()=>splash.classList.add('is-gone');window.addEventListener('load',()=>setTimeout(finish,1450),{once:true});setTimeout(finish,3600);})();
+// Reliable startup animation for browser tabs and installed Android shortcuts.
+(function(){
+ const splash=document.getElementById('foxSplash');
+ if(!splash)return;
+ let startedAt=0,hideTimer=null,hardStop=null,loadSeen=document.readyState==='complete';
+ const finish=()=>{if(Date.now()-startedAt>=2500)splash.classList.add('is-gone');else hideTimer=setTimeout(finish,2500-(Date.now()-startedAt));};
+ const start=()=>{
+  clearTimeout(hideTimer);clearTimeout(hardStop);
+  splash.classList.remove('is-gone');
+  splash.style.display='grid';
+  void splash.offsetWidth;
+  startedAt=Date.now();
+  if(loadSeen)hideTimer=setTimeout(finish,2500);
+  else window.addEventListener('load',()=>{loadSeen=true;finish();},{once:true});
+  hardStop=setTimeout(()=>splash.classList.add('is-gone'),6500);
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});
+ else start();
+ window.addEventListener('pageshow',event=>{
+  if(event.persisted){loadSeen=true;start();}
+ });
+})();
 </script>
 
 <style>
