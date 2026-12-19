@@ -7,7 +7,11 @@ FoxChat is a chat project with a static GitHub Pages interface and a separately 
 - **Website:** static interface in `docs/index.html`; GitHub Pages should publish from `main /docs`.
 - **FoxID API:** separate FastAPI service under `FoxID/`; username-and-password registration and login endpoints are implemented.
 - **Database:** FoxID is configured to use PostgreSQL in the hosted environment. Local development defaults to SQLite.
-- **Messaging:** chat rows, stories, reels, and calls in the website are still demo placeholders. Real-time or persisted messaging is not implemented yet.
+- **Chat API:** authenticated direct conversations and persisted text messages are implemented in `app/chat.py`; the web client refreshes messages periodically. This is not WebSocket real-time yet.
+- **Stories:** text stories with automatic 24-hour expiry are implemented. Image/video story upload is not yet provided.
+- **Reels:** feed metadata and external video URL publishing are implemented. Video upload, transcoding, moderation and recommendations are not yet provided.
+- **PWA:** `docs/manifest.webmanifest`, `docs/sw.js` and `docs/icon.svg` make the site installable on supported browsers and provide an offline app shell. On iOS, use Safari → Share → Add to Home Screen.
+- **Remember me:** the login form can persist the FoxID access token on this device. The access token still expires; when it does, sign in again.
 - **VideoLand:** login provider is not connected.
 - **FoxChat OIDC login:** the older `app/auth/foxid.py` module expects FoxID to be a standards-compatible OIDC issuer. Current FoxID is not yet a full OIDC provider, so this older flow is not ready.
 
