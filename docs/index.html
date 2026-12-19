@@ -292,7 +292,7 @@ async function showTab(t,b){
 }
 
 
-async async function checkFoxAdmin(){
+async function checkFoxAdmin(){
  const nav=document.getElementById('adminNav');if(nav)nav.style.display='none';
  if(!authToken())return;
  try{const info=await api('/admin/me');if(nav&&info.is_admin)nav.style.display='block';}
