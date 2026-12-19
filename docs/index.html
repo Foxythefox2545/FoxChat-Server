@@ -36,7 +36,7 @@
         <button class="provider-button" id="videoLandButton" type="button"><span class="provider-icon">▶</span> Continue with VideoLand <small>SOON</small></button>
         <p class="legal-note">This preview does not create or access real accounts. Never enter a real password here.</p>
         <div class="notice" id="authNotice" role="status" hidden></div>
-        <button class="preview-launch" id="previewLaunch" type="button">Explore FoxChat preview →</button>
+        <button class="preview-launch" id="previewLaunch" type="button" aria-controls="appView" aria-expanded="false" onclick="document.getElementById(\'authView\').classList.add(\'hidden\');document.getElementById(\'appView\').classList.remove(\'hidden\');this.setAttribute(\'aria-expanded\',\'true\');">Explore FoxChat preview →</button>
       </section>
     </section>
 
