@@ -278,6 +278,8 @@ async function checkFoxIncoming(){
 async function acceptFoxCall(id,conversationId,type){
  const panel=document.getElementById('foxIncomingCall');if(panel)panel.remove();
  try{
+  await showTab('چت‌ها',document.querySelector('.navbtn'));
+  await openChat(conversationId);
   foxCall={id,type,initiator:false,pc:null,stream:null,conversationId};activeConversation=conversationId;
   await setupFoxPeer();await api('/calls/'+id+'/accept',{method:'POST'});
   renderFoxCallArea('تماس وصل می‌شود…');foxStartCallPolling();await pollFoxSignals();
