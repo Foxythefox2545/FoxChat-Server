@@ -109,10 +109,52 @@ async function startChat(){const input=document.getElementById('newChatUser');co
 async function openChat(id){activeConversation=id;const body=document.getElementById('tabBody');body.innerHTML='<button class="back" onclick="showTab(\'چت‌ها\',document.querySelector(\'.navbtn.active\'))">← بازگشت</button><div id="messages" style="min-height:220px;max-height:55vh;overflow:auto"></div><div style="display:flex;gap:8px;margin-top:12px"><input class="input" id="messageText" placeholder="پیامت را بنویس…" maxlength="4000"><button class="primary" style="width:auto" onclick="sendMessage()">ارسال</button></div>';await loadMessages();chatPoll=setInterval(loadMessages,5000);}
 async function loadMessages(){if(!activeConversation)return;try{const rows=await api('/chat/conversations/'+activeConversation+'/messages');const el=document.getElementById('messages');if(!el)return;el.innerHTML=rows.map(m=>'<div class="chatrow"><div><b>'+safe(m.sender)+'</b><br><span>'+safe(m.body)+'</span><br><small>'+new Date(m.created_at).toLocaleString()+'</small></div></div>').join('')||'<p class="sub">اولین پیام را بفرست!</p>';el.scrollTop=el.scrollHeight;}catch(e){toast(e.message);}}
 async function sendMessage(){const input=document.getElementById('messageText');const body=input.value.trim();if(!body||!activeConversation)return;input.disabled=true;try{await api('/chat/conversations/'+activeConversation+'/messages',{method:'POST',body:JSON.stringify({body})});input.value='';await loadMessages();}catch(e){toast(e.message);}finally{input.disabled=false;input.focus();}}
-async function renderStories(){const body=document.getElementById('tabBody');body.innerHTML='<div class="feature"><b>⭕ استوری ۲۴ ساعته</b><input class="input" id="storyCaption" placeholder="متن استوری"><button class="primary" onclick="postStory()">انتشار استوری متنی</button></div><div id="storyList"></div>';try{const rows=await api('/stories');document.getElementById('storyList').innerHTML=rows.map(s=>'<div class="chatrow"><div class="avatar">⭕</div><div><b>'+safe(s.username)+'</b><br>'+safe(s.caption)+'<br><small>تا '+new Date(s.expires_at).toLocaleString()+'</small></div></div>').join('')||'<p class="sub">هنوز استوری‌ای منتشر نشده.</p>';}catch(e){document.getElementById('storyList').innerHTML='<p class="status error">'+safe(e.message)+'</p>';}}
-async function postStory(){const caption=document.getElementById('storyCaption').value.trim();if(!caption)return;try{await api('/stories',{method:'POST',body:JSON.stringify({caption,media_type:'text'})});renderStories();}catch(e){toast(e.message);}}
-async function renderReels(){const body=document.getElementById('tabBody');body.innerHTML='<div class="feature"><b>🎬 Fox Reels</b><input class="input" id="reelCaption" placeholder="توضیح ویدئو"><input class="input" id="reelUrl" placeholder="لینک مستقیم ویدئو (https://…)"><button class="primary" onclick="postReel()">انتشار ویدئو</button></div><div id="reelList"></div>';try{const rows=await api('/reels');document.getElementById('reelList').innerHTML=rows.map(r=>'<div class="chatrow"><div class="avatar">🎬</div><div><b>'+safe(r.username)+'</b><br>'+safe(r.caption)+'<br><a href="'+safe(r.video_url)+'" target="_blank" rel="noopener">مشاهده ویدئو</a></div></div>').join('')||'<p class="sub">هنوز ویدئویی منتشر نشده.</p>';}catch(e){document.getElementById('reelList').innerHTML='<p class="status error">'+safe(e.message)+'</p>';}}
-async function postReel(){const caption=document.getElementById('reelCaption').value.trim();const video_url=document.getElementById('reelUrl').value.trim();try{await api('/reels',{method:'POST',body:JSON.stringify({caption,video_url})});renderReels();}catch(e){toast(e.message);}}
+async function renderStories(){
+ const body=document.getElementById('tabBody');
+ body.innerHTML='<div class="feature"><b>⭕ استوری ۲۴ ساعته</b><input class="input" id="storyCaption" maxlength="500" placeholder="متن یا توضیح استوری"><input class="input" id="storyFile" type="file" accept="image/*,video/mp4,video/webm,video/quicktime"><button class="primary" onclick="postStory()">انتشار استوری</button><p class="note">عکس تا ۸ مگابایت و ویدئو تا ۲۰ مگابایت؛ استوری پس از ۲۴ ساعت منقضی می‌شود.</p></div><div id="storyList"></div>';
+ try{
+  const rows=await api('/stories');
+  const cards=await Promise.all(rows.map(async item=>{
+   let media='';
+   if(item.media_id){try{const src=await foxMediaUrl(item.media_id);media=item.media_type==='video'?'<video class="media-preview" controls playsinline src="'+src+'"></video>':'<img class="media-preview" alt="استوری" src="'+src+'">';}catch(e){}}
+   else if(item.media_url){media='<a href="'+safe(item.media_url)+'" target="_blank" rel="noopener">مشاهده رسانه</a>';}
+   return '<div class="chatrow"><div class="avatar">⭕</div><div><b>'+safe(item.username)+'</b><br>'+safe(item.caption)+'<br>'+media+'<br><small>تا '+new Date(item.expires_at).toLocaleString()+'</small></div></div>';
+  }));
+  document.getElementById('storyList').innerHTML=cards.join('')||'<p class="sub">هنوز استوری‌ای منتشر نشده.</p>';
+ }catch(e){document.getElementById('storyList').innerHTML='<p class="status error">'+safe(e.message)+'</p>';}
+}
+async function postStory(){
+ const caption=document.getElementById('storyCaption').value.trim(),file=document.getElementById('storyFile').files[0];
+ if(!caption&&!file){toast('متن یا یک فایل برای استوری انتخاب کن.');return;}
+ try{
+  if(file){const kind=file.type.startsWith('video/')?'video':'image';await foxUpload('/stories/upload',file,{caption,kind});}
+  else await api('/stories',{method:'POST',body:JSON.stringify({caption,media_type:'text'})});
+  toast('استوری منتشر شد.');await renderStories();
+ }catch(e){toast(e.message||'انتشار استوری ناموفق بود.');}
+}
+async function renderReels(){
+ const body=document.getElementById('tabBody');
+ body.innerHTML='<div class="feature"><b>🎬 Fox Reels</b><input class="input" id="reelCaption" maxlength="500" placeholder="توضیح ویدئو"><input class="input" id="reelFile" type="file" accept="video/mp4,video/webm,video/quicktime"><input class="input" id="reelUrl" placeholder="یا لینک مستقیم ویدئو (https://…)"><button class="primary" onclick="postReel()">انتشار ریل</button><p class="note">ویدئوی بارگذاری‌شده حداکثر ۲۰ مگابایت است. فعلاً تبدیل کیفیت و پیشنهاد هوشمند وجود ندارد.</p></div><div id="reelList"></div>';
+ try{
+  const rows=await api('/reels');
+  const cards=await Promise.all(rows.map(async item=>{
+   let media='';
+   if(item.media_id){try{const src=await foxMediaUrl(item.media_id);media='<video class="media-preview" controls playsinline preload="metadata" src="'+src+'"></video>';}catch(e){}}
+   else if(item.video_url){media='<a href="'+safe(item.video_url)+'" target="_blank" rel="noopener">مشاهده ویدئو</a>';}
+   return '<div class="chatrow"><div class="avatar">🎬</div><div><b>'+safe(item.username)+'</b><br>'+safe(item.caption)+'<br>'+media+'</div></div>';
+  }));
+  document.getElementById('reelList').innerHTML=cards.join('')||'<p class="sub">هنوز ریلزی منتشر نشده.</p>';
+ }catch(e){document.getElementById('reelList').innerHTML='<p class="status error">'+safe(e.message)+'</p>';}
+}
+async function postReel(){
+ const caption=document.getElementById('reelCaption').value.trim(),file=document.getElementById('reelFile').files[0],video_url=document.getElementById('reelUrl').value.trim();
+ try{
+  if(file)await foxUpload('/reels/upload',file,{caption});
+  else if(video_url)await api('/reels',{method:'POST',body:JSON.stringify({caption,video_url})});
+  else{toast('یک ویدئو انتخاب کن یا لینک مستقیم وارد کن.');return;}
+  toast('ریل منتشر شد.');await renderReels();
+ }catch(e){toast(e.message||'انتشار ریل ناموفق بود.');}
+}
 async function restoreRememberedLogin(){const token=localStorage.getItem('foxid_access_token');if(!token)return;try{const r=await fetch(FOXID_API+'/accounts/me',{headers:{'Authorization':'Bearer '+token}});if(!r.ok)throw new Error('expired');const a=await r.json();document.getElementById('helloName').textContent=a.username;document.getElementById('loginScreen').style.display='none';document.getElementById('appScreen').classList.add('active');toast('خوش برگشتی، '+a.username+'!');}catch(e){localStorage.removeItem('foxid_access_token');}}
 restoreRememberedLogin();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
