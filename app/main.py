@@ -10,7 +10,7 @@ from . import models  # noqa: F401 - register models with SQLAlchemy metadata
 from .auth.foxid import router as foxid_router
 from .auth.session import router as session_router
 from .chat import router as chat_router
-from .admin import router as admin_router
+from .admin import router as admin_router, reports_router
 from .database import Base, engine
 
 
@@ -53,6 +53,7 @@ app.include_router(foxid_router)
 app.include_router(session_router)
 app.include_router(chat_router)
 app.include_router(admin_router)
+app.include_router(reports_router)
 
 
 @app.get("/", tags=["general"])
