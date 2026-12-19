@@ -44,7 +44,12 @@ main{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;align-items:stretc
 <div class="foot">FoxChat · Connect Everything · نسخهٔ آزمایشی</div></div>
 <div class="toast" id="toast"></div>
 <script>
-const FOXID_API='https://foxid-api.onrender.com/api/v1';\nconst FOXCHAT_API='https://foxchat-core-api.onrender.com/api';\nlet activeConversation=null;let chatPoll=null;\nfunction authToken(){return localStorage.getItem('foxid_access_token')||sessionStorage.getItem('foxid_access_token')||'';}\nasync function api(path,options={}){const token=authToken();const response=await fetch(FOXCHAT_API+path,{...options,headers:{'Content-Type':'application/json','Authorization':'Bearer '+token,...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.detail||'خطای ارتباط با سرور');return data;}\nfunction safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+const FOXID_API='https://foxid-api.onrender.com/api/v1';
+const FOXCHAT_API='https://foxchat-core-api.onrender.com/api';
+let activeConversation=null;let chatPoll=null;
+function authToken(){return localStorage.getItem('foxid_access_token')||sessionStorage.getItem('foxid_access_token')||'';}
+async function api(path,options={}){const token=authToken();const response=await fetch(FOXCHAT_API+path,{...options,headers:{'Content-Type':'application/json','Authorization':'Bearer '+token,...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.detail||'خطای ارتباط با سرور');return data;}
+function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 let authMode='login';
 function toast(t){let x=document.getElementById('toast');x.textContent=t;x.style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>x.style.display='none',3000)}
 function showFoxID(){document.getElementById('authPanel').style.display='block';document.getElementById('foxUsername').focus();setAuthMode('login');}
@@ -63,10 +68,11 @@ async function submitFoxID(){
    const reg=await foxFetch(FOXID_API+'/accounts/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
    if(!reg.ok){const data=await reg.json().catch(()=>({}));throw new Error(reg.status===409?'این نام کاربری قبلاً گرفته شده است.':(data.detail||'ثبت‌نام ناموفق بود.'));}
   }
-  const response=await foxFetch(FOXID_API+'/accounts/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+  const response=await foxFetch(FOXID_API+'/accounts/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password,remember_me:document.getElementById('rememberMe').checked})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(response.status===401?'نام کاربری یا رمز عبور اشتباه است.':(data.detail||'ورود ناموفق بود.'));
-  localStorage.removeItem('foxid_access_token');sessionStorage.removeItem('foxid_access_token');\n  if(document.getElementById('rememberMe').checked)localStorage.setItem('foxid_access_token',data.access_token);else sessionStorage.setItem('foxid_access_token',data.access_token);
+  localStorage.removeItem('foxid_access_token');sessionStorage.removeItem('foxid_access_token');
+  if(document.getElementById('rememberMe').checked)localStorage.setItem('foxid_access_token',data.access_token);else sessionStorage.setItem('foxid_access_token',data.access_token);
   document.getElementById('helloName').textContent=username;
   document.getElementById('loginScreen').style.display='none';
   document.getElementById('appScreen').classList.add('active');
