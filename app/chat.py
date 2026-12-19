@@ -21,7 +21,7 @@ MAX_IMAGE_BYTES = 8 * 1024 * 1024
 ALLOWED_TYPES = {
     "video/mp4", "video/webm", "video/quicktime",
     "audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav", "audio/x-wav",
-    "image/jpeg", "image/png", "image/webp",
+    "image/jpeg", "image/png", "image/webp", "image/gif",
 }
 
 class Story(Base):
