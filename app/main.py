@@ -8,6 +8,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from . import models  # noqa: F401 - register models with SQLAlchemy metadata
 from .auth.foxid import router as foxid_router
+from .auth.session import router as session_router
 from .database import Base, engine
 
 
@@ -43,6 +44,7 @@ app.add_middleware(
 )
 
 app.include_router(foxid_router)
+app.include_router(session_router)
 
 
 @app.get("/", tags=["general"])
