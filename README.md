@@ -1,74 +1,43 @@
 # FoxChat
 
-FoxChat is a chat project with a static GitHub Pages interface and a separately hosted FastAPI backend.
+FoxChat is a social messaging project with a static Progressive Web App (PWA) frontend, a FastAPI chat backend, and a separate FoxID identity service.
 
-## Current status
+## Current implementation
 
-- **Website:** static interface in `docs/index.html`; GitHub Pages should publish from `main /docs`.
-- **FoxID API:** separate FastAPI service under `FoxID/`; username-and-password registration and login endpoints are implemented.
-- **Database:** FoxID is configured to use PostgreSQL in the hosted environment. Local development defaults to SQLite.
-- **Chat API:** authenticated direct conversations and persisted text messages are implemented in `app/chat.py`; the web client refreshes messages periodically. This is not WebSocket real-time yet.
-- **Stories:** text stories with automatic 24-hour expiry are implemented. Image/video story upload is not yet provided.
-- **Reels:** feed metadata and external video URL publishing are implemented. Video upload, transcoding, moderation and recommendations are not yet provided.
-- **PWA:** `docs/manifest.webmanifest`, `docs/sw.js` and `docs/icon.svg` make the site installable on supported browsers and provide an offline app shell. On iOS, use Safari → Share → Add to Home Screen.
-- **Remember me:** the login form can persist the FoxID access token on this device. The access token still expires; when it does, sign in again.
-- **VideoLand:** login provider is not connected.
-- **FoxChat OIDC login:** the older `app/auth/foxid.py` module expects FoxID to be a standards-compatible OIDC issuer. Current FoxID is not yet a full OIDC provider, so this older flow is not ready.
+- **FoxID:** username/password registration and login; no email or phone is required.
+- **Remember me:** the login form sends the remember-me choice to FoxID. When selected, the access token is stored on that device and issued with a 30-day lifetime; without it, the normal short-lived token is used. Logging out clears the local token.
+- **Direct chat:** authenticated one-to-one conversations and persisted text messages. The browser refreshes open conversations periodically; this is polling, not WebSocket push.
+- **Attachments:** image, GIF, video and audio uploads are stored in the database. Current per-file limits are 8 MB for images/GIFs, 8 MB for audio and 20 MB for video.
+- **Stories:** text, image and video stories can be published; they expire after 24 hours.
+- **Reels:** users can upload a video or publish a direct video URL. Uploads are limited to 20 MB. There is no transcoding, recommendation engine or moderation pipeline yet.
+- **Calls:** one-to-one audio/video calling uses WebRTC with backend signalling. It currently uses a public STUN server only; some networks may require TURN, so successful calling is not guaranteed on every network.
+- **Sticker/GIF studio:** the frontend can create a PNG sticker and make a GIF from selected images. GIF creation loads gifshot from a CDN, so it needs an internet connection.
+- **Desktop layout:** a responsive wider layout is provided for desktop browsers; mobile layout remains supported.
+- **PWA:** `docs/manifest.webmanifest`, `docs/sw.js` and `docs/icon.svg` support installation on compatible browsers and cache the app shell. On iOS, use Safari's Add to Home Screen option.
 
-## Website
+## Hosting and services
 
-GitHub Pages is a static host. The site source is `docs/index.html` and it calls the FoxID API at:
+- **Website:** GitHub Pages should publish from `main /docs`.
+- **FoxID API:** `https://foxid-api.onrender.com`
+- **FoxChat API:** `https://foxchat-core-api.onrender.com`
+- **Chat database:** the Render service is configured with a `DATABASE_URL` environment variable. Keep its value private.
+- **VideoLand:** deliberately not connected yet. It will be considered after its real API/authentication documentation is supplied and verified.
 
-`https://foxid-api.onrender.com/api/v1`
+The backend uses `APP_ENV`, `CORS_ORIGINS`, `DATABASE_URL` and `FOXID_ME_URL` environment variables. Never commit secrets, database URLs, passwords or access tokens.
 
-For GitHub Pages, configure **Settings → Pages → Deploy from a branch → main → /docs**.
+## Important limitations
 
-The page supports FoxID account registration and login. Use a unique test password; never reuse a password from another service. The demo-entry button only opens local sample content and does not create an account.
+This is a beta project, not a production-ready messenger. The free hosting/database resources have limits and may sleep or expire. Database-backed media can consume storage quickly. Test with non-sensitive sample accounts and files. Chat updates are periodic polling, not true real-time WebSockets. Calls may fail on networks that need a TURN relay. There is no end-to-end encryption, message search, group chat UI, content moderation, media transcoding or account recovery flow yet.
 
-## FoxID API
+## Run locally
 
-Source folder: `FoxID/`
-
-Endpoints:
-
-- `GET /health`
-- `POST /api/v1/accounts/register` — username and password only
-- `POST /api/v1/accounts/login`
-- `GET /api/v1/accounts/me` — requires a Bearer access token
-
-Account rules:
-
-- Username: 3–32 characters; English letters, numbers, dot, underscore, and hyphen.
-- Password: 10–128 characters.
-- No email address or phone number is collected.
-- Passwords are stored as Argon2 hashes.
-
-The service needs the following environment configuration in its host: `FOXID_SECRET`, `FOXID_TOKEN_ISSUER`, `FOXID_TOKEN_AUDIENCE`, `FOXID_ALLOWED_ORIGINS`, and `FOXID_DATABASE_URL`. Keep all secret values private and never commit them.
-
-## Older FoxChat backend
-
-The `app/` folder contains an early FastAPI backend and an OIDC sign-in scaffold. It is not yet connected to the FoxID username/password API. Its database schema includes users, external identities, conversations, members, and messages, but there are no working messaging endpoints yet.
-
-## Tests
-
-FoxID tests run through GitHub Actions when files under `FoxID/` change. The latest recorded test run passed. A documentation-only change does not run that test workflow.
-
-## Local development
-
-FoxID:
-
-```bash
-cd FoxID
-python -m venv .venv
-pip install -r requirements.txt
-uvicorn app.main:app --reload
-```
-
-Older FoxChat backend:
+Install dependencies and run the API:
 
 ```bash
 pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-Do not commit `.env`, database files, passwords, API keys, access tokens, or connection URLs.
+For FoxID, use the separate `FoxID/` folder and configure its environment variables as described in `FoxID/README.md`.
+
+Never commit `.env`, database files, passwords, API keys, access tokens, or connection URLs.
