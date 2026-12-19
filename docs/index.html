@@ -9,6 +9,27 @@
 button,input{font:inherit}button{cursor:pointer}.wrap{max-width:1080px;margin:auto;padding:20px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}.brand{display:flex;align-items:center;gap:11px;font-size:23px;font-weight:800;letter-spacing:.3px}.logo{width:44px;height:44px;border-radius:15px;background:linear-gradient(135deg,var(--cyan),var(--blue));display:grid;place-items:center;color:#041522;font-size:25px}.tag{color:var(--muted);font-size:12px;border:1px solid var(--line);padding:7px 10px;border-radius:20px}
 main{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;align-items:stretch}.hero,.login{background:linear-gradient(160deg,rgba(17,42,62,.96),rgba(9,27,42,.96));border:1px solid var(--line);border-radius:26px;padding:28px;box-shadow:0 20px 60px #0003}.hero{display:flex;flex-direction:column;justify-content:space-between;min-height:520px}.eyebrow{color:var(--cyan);font-size:13px;font-weight:bold}.hero h1{font-size:clamp(34px,6vw,58px);line-height:1.25;margin:14px 0}.hero h1 span{color:var(--cyan)}.desc{color:var(--muted);line-height:2;max-width:460px}.features{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:24px}.feature{background:#ffffff08;border:1px solid var(--line);border-radius:15px;padding:13px;color:#d9edf7;font-size:13px}.feature b{display:block;font-size:19px;margin-bottom:5px}.login h2{margin:0 0 8px;font-size:25px}.sub{color:var(--muted);font-size:13px;line-height:1.8;margin:0 0 22px}.provider{width:100%;display:flex;align-items:center;gap:13px;text-align:right;padding:15px;border-radius:16px;border:1px solid var(--line);background:#10283b;color:var(--text);margin:11px 0;transition:.2s}.provider:hover{border-color:var(--cyan);transform:translateY(-1px)}.picon{width:43px;height:43px;border-radius:13px;display:grid;place-items:center;font-size:21px;font-weight:bold;background:#153b52;color:var(--cyan)}.provider strong{display:block}.provider small{color:var(--muted);display:block;margin-top:5px}.or{text-align:center;color:var(--muted);font-size:12px;margin:17px 0}.input{width:100%;background:#071a29;border:1px solid var(--line);color:white;padding:14px;border-radius:13px;outline:none;margin:7px 0}.input:focus{border-color:var(--cyan)}.authpanel{margin-top:14px;padding:15px;border:1px solid var(--line);border-radius:16px;background:#091c2b}.authactions{display:flex;gap:8px}.authactions button{flex:1}.secondary{border:1px solid var(--line);border-radius:12px;padding:11px;background:#15334a;color:var(--text);margin-top:9px}.status{font-size:12px;line-height:1.8;color:var(--muted);min-height:22px;margin-top:8px}.status.error{color:#ff9c9c}.status.ok{color:#7ee7c0}.primary{width:100%;border:0;border-radius:14px;padding:14px;color:#031522;font-weight:800;background:linear-gradient(90deg,var(--cyan),#55aaff);margin-top:9px}.note{font-size:11px;line-height:1.8;color:var(--muted);margin-top:17px}.screen{display:none}.screen.active{display:block}.app{display:grid;grid-template-columns:230px 1fr;min-height:540px;overflow:hidden;border:1px solid var(--line);border-radius:24px;background:var(--panel)}.side{padding:18px;border-left:1px solid var(--line);background:#0a1c2a}.navbtn{width:100%;text-align:right;background:transparent;border:0;color:var(--muted);padding:12px;border-radius:12px;margin:3px 0}.navbtn.active,.navbtn:hover{background:#12344a;color:var(--cyan)}.content{padding:22px}.content h2{margin-top:0}.storyrow{display:flex;gap:12px;overflow:auto;padding:10px 0 18px}.story{min-width:65px;text-align:center;font-size:11px;color:var(--muted)}.ring{width:56px;height:56px;border-radius:50%;padding:3px;background:linear-gradient(135deg,var(--cyan),var(--blue));margin:0 auto 6px}.ring span{display:grid;place-items:center;background:#17354a;width:100%;height:100%;border-radius:50%;font-size:22px}.chatrow{display:flex;align-items:center;gap:12px;padding:14px 4px;border-bottom:1px solid var(--line)}.avatar{width:43px;height:43px;border-radius:50%;background:#17435b;display:grid;place-items:center}.chatrow small{color:var(--muted)}.pill{margin-right:auto;color:#041522;background:var(--cyan);border-radius:20px;padding:3px 8px;font-size:11px}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#dffaff;color:#052033;padding:12px 18px;border-radius:13px;display:none;box-shadow:0 8px 30px #0005;z-index:5;max-width:90%;text-align:center}.back{background:none;border:0;color:var(--cyan);padding:8px 0}.foot{text-align:center;color:#668194;font-size:11px;margin:20px}
 @media(max-width:760px){.wrap{padding:13px}.top{margin-bottom:15px}.tag{font-size:10px}.brand{font-size:20px}.hero{min-height:0;padding:22px}.hero h1{font-size:36px}.desc{font-size:13px}.features{margin-top:16px}.login{padding:22px}main{grid-template-columns:1fr;gap:13px}.app{grid-template-columns:1fr}.side{border-left:0;border-bottom:1px solid var(--line);display:flex;gap:5px;overflow:auto;padding:9px}.side .brandmini{display:none}.navbtn{white-space:nowrap;width:auto;margin:0;padding:10px}.content{padding:16px}.hero{order:1}.login{order:2}}
+
+/* Desktop workspace */
+@media(min-width:1000px){
+ .wrap:has(#appScreen.active){max-width:1600px;padding:18px 26px}
+ #appScreen.active .app{grid-template-columns:270px minmax(0,1fr);min-height:calc(100vh - 145px);border-radius:22px}
+ #appScreen.active .side{padding:22px 16px;display:flex;flex-direction:column;align-items:stretch;border-left:1px solid var(--line);border-bottom:0}
+ #appScreen.active .side .navbtn{width:100%;text-align:right;padding:14px 16px;font-size:14px}
+ #appScreen.active .content{padding:30px 38px;min-width:0;max-width:none}
+ #appScreen.active .content>h2{font-size:28px}
+ #appScreen.active .storyrow{gap:18px}
+ #appScreen.active .story{min-width:76px;font-size:12px}
+ #appScreen.active .ring{width:66px;height:66px}
+ #appScreen.active .chatrow{padding:17px 8px}
+ #appScreen.active .media-preview{max-width:min(560px,100%);max-height:420px}
+}
+.studio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.studio-card{background:#0a1c2a;border:1px solid var(--line);border-radius:18px;padding:18px;min-width:0}
+.studio-preview{display:block;width:100%;max-width:420px;max-height:360px;object-fit:contain;background:#06111b;border:1px dashed var(--line);border-radius:14px;margin:12px auto}
+.studio-actions{display:flex;gap:8px;flex-wrap:wrap}
+.studio-actions button{flex:1;min-width:120px}
+@media(max-width:760px){.studio-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -34,7 +55,7 @@ main{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;align-items:stretc
 </main>
 <section id="appScreen" class="screen">
 <div class="app"><aside class="side"><div class="brand brandmini" style="font-size:18px;margin:5px 0 18px"><div class="logo" style="width:34px;height:34px;font-size:18px">狐</div>FoxChat</div>
-<button class="navbtn active" onclick="showTab('چت‌ها',this)">💬 چت‌ها</button><button class="navbtn" onclick="showTab('استوری‌ها',this)">⭕ استوری‌ها</button><button class="navbtn" onclick="showTab('ویدئوهای کوتاه',this)">🎬 ویدئوها</button><button class="navbtn" onclick="showTab('تماس‌ها',this)">📞 تماس‌ها</button><button class="navbtn" onclick="showTab('پروفایل',this)">👤 پروفایل</button><button class="navbtn" onclick="logout()">↩ خروج</button></aside>
+<button class="navbtn active" onclick="showTab('چت‌ها',this)">💬 چت‌ها</button><button class="navbtn" onclick="showTab('استوری‌ها',this)">⭕ استوری‌ها</button><button class="navbtn" onclick="showTab('ویدئوهای کوتاه',this)">🎬 ویدئوها</button><button class="navbtn" onclick="showTab('استیکر و GIF',this)">✨ استیکر و GIF</button><button class="navbtn" onclick="showTab('تماس‌ها',this)">📞 تماس‌ها</button><button class="navbtn" onclick="showTab('پروفایل',this)">👤 پروفایل</button><button class="navbtn" onclick="logout()">↩ خروج</button></aside>
 <div class="content"><div class="eyebrow">سلام <span id="helloName">Foxy</span> 👋</div><h2 id="tabTitle">چت‌ها</h2><div id="tabBody">
 <div class="storyrow"><div class="story"><div class="ring"><span>＋</span></div>استوری من</div><div class="story"><div class="ring"><span>🦊</span></div>آرین</div><div class="story"><div class="ring"><span>🐼</span></div>سارا</div><div class="story"><div class="ring"><span>🐸</span></div>امیر</div></div>
 <div class="chatrow"><div class="avatar">🦊</div><div><b>Foxy Friend</b><br><small>سلام! به FoxChat خوش اومدی.</small></div><span class="pill">Demo</span></div>
@@ -221,9 +242,59 @@ async function showTab(t,b){
  if(t==='چت‌ها'){await renderChats();return;}
  if(t==='استوری‌ها'){foxClearMediaUrls();await renderStories();return;}
  if(t==='ویدئوهای کوتاه'){foxClearMediaUrls();await renderReels();return;}
+ if(t==='استیکر و GIF'){renderStickerGifStudio();return;}
  if(t==='تماس‌ها'){renderCallTab();return;}
  if(t==='پروفایل'){document.getElementById('tabBody').innerHTML='<div class="feature"><b>👤 '+safe(document.getElementById('helloName').textContent)+'</b><br>حساب FoxID متصل است.<br><button class="secondary" onclick="logout()">خروج از حساب</button></div>';return;}
 }
+
+/* FoxChat Sticker and GIF Studio */
+let foxStickerBlob=null,foxGifBlob=null;
+function renderStickerGifStudio(){
+ const body=document.getElementById('tabBody');
+ body.innerHTML='<p class="sub">از عکس‌های خودت استیکر بساز یا چند تصویر را به GIF متحرک تبدیل کن.</p><div class="studio-grid"><section class="studio-card"><h3>🧩 ساخت استیکر</h3><input class="input" id="stickerSource" type="file" accept="image/*"><input class="input" id="stickerCaption" maxlength="40" placeholder="نوشته روی استیکر (اختیاری)"><canvas id="stickerCanvas" class="studio-preview" width="512" height="512"></canvas><div class="studio-actions"><button class="primary" onclick="makeFoxSticker()">ساخت استیکر</button><button class="secondary" onclick="downloadFoxSticker()">ذخیره PNG</button><button class="secondary" onclick="sendFoxSticker()">ارسال در چت</button></div><p class="note">خروجی PNG مربعی با پس‌زمینهٔ شفاف در اطراف تصویر است.</p></section><section class="studio-card"><h3>🎞️ ساخت GIF متحرک</h3><input class="input" id="gifFrames" type="file" accept="image/*" multiple><label class="sub">چند تصویر را به ترتیب انتخاب کن (حداقل ۲ تصویر).</label><img id="gifPreview" class="studio-preview" alt="پیش‌نمایش GIF"><div class="studio-actions"><button class="primary" onclick="makeFoxGif()">ساخت GIF</button><button class="secondary" onclick="downloadFoxGif()">ذخیره GIF</button><button class="secondary" onclick="sendFoxGif()">ارسال در چت</button></div><p class="note">برای ساخت GIF ممکن است بار اول کتابخانهٔ سازنده از اینترنت بارگذاری شود.</p></section></div>';
+ const c=document.getElementById('stickerCanvas').getContext('2d');c.clearRect(0,0,512,512);
+ foxStickerBlob=null;foxGifBlob=null;
+}
+function foxFileData(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});}
+async function makeFoxSticker(){
+ const file=document.getElementById('stickerSource')?.files?.[0];if(!file){toast('اول یک عکس انتخاب کن.');return;}
+ try{
+  const img=new Image();img.src=await foxFileData(file);await img.decode();
+  const canvas=document.getElementById('stickerCanvas'),ctx=canvas.getContext('2d');ctx.clearRect(0,0,512,512);
+  const scale=Math.min(470/img.width,470/img.height),w=img.width*scale,h=img.height*scale;
+  ctx.drawImage(img,(512-w)/2,(512-h)/2,w,h);
+  const caption=document.getElementById('stickerCaption').value.trim();
+  if(caption){ctx.font='bold 42px Tahoma,Arial';ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=9;ctx.strokeStyle='#071522';ctx.strokeText(caption,256,485);ctx.fillStyle='#fff';ctx.fillText(caption,256,485);}
+  foxStickerBlob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  if(!foxStickerBlob)throw new Error('ساخت تصویر ممکن نشد.');toast('استیکر ساخته شد!');
+ }catch(e){toast(e.message||'ساخت استیکر ناموفق بود.');}
+}
+function downloadFoxSticker(){if(!foxStickerBlob){toast('اول استیکر را بساز.');return;}const a=document.createElement('a');a.href=URL.createObjectURL(foxStickerBlob);a.download='foxchat-sticker.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);}
+async function foxSendStudioBlob(blob,name,type){
+ if(!activeConversation){toast('برای ارسال، اول یک گفتگوی دونفره باز کن.');return;}
+ try{const file=new File([blob],name,{type});await foxUpload('/chat/conversations/'+activeConversation+'/messages/media',file,{kind:'image'});toast('با موفقیت در چت ارسال شد.');}
+ catch(e){toast(e.message||'ارسال فایل ناموفق بود.');}
+}
+async function sendFoxSticker(){if(!foxStickerBlob){await makeFoxSticker();}if(foxStickerBlob)await foxSendStudioBlob(foxStickerBlob,'foxchat-sticker.png','image/png');}
+async function foxLoadGifshot(){
+ if(window.gifshot)return;
+ await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/gifshot@0.4.5/build/gifshot.min.js';script.onload=resolve;script.onerror=()=>reject(new Error('کتابخانهٔ ساخت GIF بارگذاری نشد؛ اتصال اینترنت را بررسی کن.'));document.head.appendChild(script);});
+}
+async function makeFoxGif(){
+ const files=[...(document.getElementById('gifFrames')?.files||[])];if(files.length<2){toast('حداقل دو تصویر انتخاب کن.');return;}
+ if(files.length>20){toast('برای هر GIF حداکثر ۲۰ تصویر انتخاب کن.');return;}
+ try{
+  toast('در حال ساخت GIF…');const images=await Promise.all(files.map(foxFileData));await foxLoadGifshot();
+  await new Promise((resolve,reject)=>window.gifshot.createGIF({images,gifWidth:480,gifHeight:480,interval:0.6,numWorkers:2,keepCameraOn:false},result=>{
+   if(result.error){reject(new Error(result.errorMsg||'ساخت GIF ناموفق بود.'));return;}
+   fetch(result.image).then(r=>r.blob()).then(blob=>{foxGifBlob=blob;const preview=document.getElementById('gifPreview');preview.src=URL.createObjectURL(blob);resolve();}).catch(reject);
+  }));
+  toast('GIF متحرک ساخته شد!');
+ }catch(e){toast(e.message||'ساخت GIF ناموفق بود.');}
+}
+function downloadFoxGif(){if(!foxGifBlob){toast('اول GIF را بساز.');return;}const a=document.createElement('a');a.href=URL.createObjectURL(foxGifBlob);a.download='foxchat-animation.gif';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);}
+async function sendFoxGif(){if(!foxGifBlob){await makeFoxGif();}if(foxGifBlob)await foxSendStudioBlob(foxGifBlob,'foxchat-animation.gif','image/gif');}
+
 async function startFoxCall(type){
  if(!activeConversation){toast('ابتدا یک گفتگوی دونفره را باز کن.');return;}
  if(foxCall){toast('یک تماس در حال اجراست.');return;}
