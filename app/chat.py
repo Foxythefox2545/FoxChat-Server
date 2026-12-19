@@ -11,13 +11,14 @@ from sqlalchemy import LargeBinary, String, Text, DateTime, ForeignKey, Integer,
 from sqlalchemy.orm import Session, Mapped, mapped_column
 
 from .database import Base, get_db
-from .models import User, Conversation, ConversationMember, Message, utc_now
+from .models import User, UserProfile, Conversation, ConversationMember, Message, utc_now
 
 router = APIRouter(prefix="/api", tags=["FoxChat"])
 FOXID_ME_URL = os.getenv("FOXID_ME_URL", "https://foxid-api.onrender.com/api/v1/accounts/me")
 MAX_VIDEO_BYTES = 20 * 1024 * 1024
 MAX_AUDIO_BYTES = 8 * 1024 * 1024
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
+MAX_PROFILE_IMAGE_BYTES = 5 * 1024 * 1024
 ALLOWED_TYPES = {
     "video/mp4", "video/webm", "video/quicktime",
     "audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav", "audio/x-wav",
@@ -153,9 +154,80 @@ def get_call_for_user(db: Session, call_id: int, user_id: int):
         raise HTTPException(status_code=403, detail="This call is not yours.")
     return call
 
+def profile_payload(db: Session, user: User):
+    profile = db.get(UserProfile, user.id)
+    return {"username": user.username, "display_name": user.display_name,
+            "avatar_media_id": profile.avatar_media_id if profile else None,
+            "banner_media_id": profile.banner_media_id if profile else None,
+            "updated_at": profile.updated_at if profile else None}
+
 @router.get("/chat/me")
-def chat_me(user: User = Depends(current_account)):
-    return {"id": user.id, "username": user.username, "display_name": user.display_name}
+def chat_me(db: Session = Depends(get_db), user: User = Depends(current_account)):
+    return {"id": user.id, **profile_payload(db, user)}
+
+@router.get("/profile")
+def get_own_profile(db: Session = Depends(get_db), user: User = Depends(current_account)):
+    return profile_payload(db, user)
+
+@router.get("/profiles/{username}")
+def get_public_profile(username: str, db: Session = Depends(get_db), user: User = Depends(current_account)):
+    target = db.scalar(select(User).where(User.username.ilike(username), User.is_active.is_(True)))
+    if target is None:
+        raise HTTPException(status_code=404, detail="FoxChat profile not found.")
+    return profile_payload(db, target)
+
+async def save_profile_image(file: UploadFile, db: Session, user: User):
+    content_type = (file.content_type or "").lower().split(";")[0]
+    if content_type not in ("image/jpeg", "image/png", "image/webp", "image/gif"):
+        raise HTTPException(status_code=415, detail="Choose a JPG, PNG, WebP or GIF image.")
+    data = await file.read(MAX_PROFILE_IMAGE_BYTES + 1)
+    if not data:
+        raise HTTPException(status_code=400, detail="The selected image is empty.")
+    if len(data) > MAX_PROFILE_IMAGE_BYTES:
+        raise HTTPException(status_code=413, detail="Profile images must be 5 MB or smaller.")
+    asset = MediaAsset(owner_id=user.id, filename=(file.filename or "profile-image")[:180],
+                       content_type=content_type, size_bytes=len(data), data=data)
+    db.add(asset)
+    db.flush()
+    return asset
+
+@router.post("/profile/{image_kind}", status_code=201)
+async def update_profile_image(image_kind: str, file: UploadFile = File(...),
+                               db: Session = Depends(get_db), user: User = Depends(current_account)):
+    if image_kind not in ("avatar", "banner"):
+        raise HTTPException(status_code=404, detail="Profile image type not found.")
+    asset = await save_profile_image(file, db, user)
+    profile = db.get(UserProfile, user.id)
+    if profile is None:
+        profile = UserProfile(user_id=user.id)
+        db.add(profile)
+    field = "avatar_media_id" if image_kind == "avatar" else "banner_media_id"
+    old_id = getattr(profile, field)
+    setattr(profile, field, asset.id)
+    db.flush()
+    if old_id and old_id != asset.id:
+        old_asset = db.get(MediaAsset, old_id)
+        if old_asset is not None and old_asset.owner_id == user.id:
+            db.delete(old_asset)
+    db.commit()
+    return {"updated": True, **profile_payload(db, user)}
+
+@router.delete("/profile/{image_kind}")
+def delete_profile_image(image_kind: str, db: Session = Depends(get_db), user: User = Depends(current_account)):
+    if image_kind not in ("avatar", "banner"):
+        raise HTTPException(status_code=404, detail="Profile image type not found.")
+    profile = db.get(UserProfile, user.id)
+    if profile is None:
+        return {"deleted": True, **profile_payload(db, user)}
+    field = "avatar_media_id" if image_kind == "avatar" else "banner_media_id"
+    old_id = getattr(profile, field)
+    setattr(profile, field, None)
+    if old_id:
+        old_asset = db.get(MediaAsset, old_id)
+        if old_asset is not None and old_asset.owner_id == user.id:
+            db.delete(old_asset)
+    db.commit()
+    return {"deleted": True, **profile_payload(db, user)}
 
 @router.get("/chat/conversations")
 def list_conversations(db: Session = Depends(get_db), user: User = Depends(current_account)):
@@ -367,7 +439,9 @@ def get_media(media_id: int, db: Session = Depends(get_db), user: User = Depends
         message_access = db.scalar(select(MessageMedia.id).join(Message, Message.id == MessageMedia.message_id)
             .join(ConversationMember, ConversationMember.conversation_id == Message.conversation_id)
             .where(MessageMedia.media_id == media_id, ConversationMember.user_id == user.id))
-        allowed = bool(story or reel or message_access)
+        profile_access = db.scalar(select(UserProfile.user_id).where(
+            (UserProfile.avatar_media_id == media_id) | (UserProfile.banner_media_id == media_id)))
+        allowed = bool(story or reel or message_access or profile_access)
     if not allowed:
         raise HTTPException(status_code=403, detail="You cannot access this media.")
     return Response(content=asset.data, media_type=asset.content_type,
