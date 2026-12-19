@@ -96,5 +96,210 @@ async function restoreRememberedLogin(){const token=localStorage.getItem('foxid_
 restoreRememberedLogin();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 </script>
+
+<style>
+.media-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.media-tools .secondary{margin:0}
+.media-preview{max-width:100%;max-height:360px;border-radius:14px;margin-top:8px;background:#000}
+.call-panel{border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0;background:#091c2b}
+.call-videos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.call-videos video{width:100%;max-height:230px;background:#000;border-radius:12px}
+.incoming-call{position:fixed;z-index:20;bottom:18px;left:12px;right:12px;max-width:460px;margin:auto;background:#10283b;border:1px solid var(--cyan);border-radius:18px;padding:16px;box-shadow:0 12px 40px #0009}
+.incoming-call .media-tools{justify-content:flex-start}
+@media(max-width:600px){.call-videos{grid-template-columns:1fr}}
+</style>
+<script>
+/* FoxChat media and calling upgrade */
+let foxCall=null, foxCallPoll=null, foxSignalCursor=0, foxIncomingSeen=new Set(), foxRecording=null, foxRecorder=null, foxAudioParts=[];
+let foxMediaUrls=[];
+function foxRememberedToken(){return authToken();}
+async function foxUpload(path,file,fields={}){
+ const form=new FormData();form.append('file',file,file.name||'upload');
+ for(const [k,v] of Object.entries(fields))form.append(k,String(v));
+ const r=await fetch(FOXCHAT_API+path,{method:'POST',headers:{Authorization:'Bearer '+authToken()},body:form});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(d.detail||'بارگذاری فایل ناموفق بود.');
+ return d;
+}
+async function foxMediaUrl(id){
+ const r=await fetch(FOXCHAT_API+'/media/'+id,{headers:{Authorization:'Bearer '+authToken()}});
+ if(!r.ok)throw new Error('دریافت فایل ناموفق بود.');
+ const u=URL.createObjectURL(await r.blob());foxMediaUrls.push(u);return u;
+}
+function foxClearMediaUrls(){for(const u of foxMediaUrls)URL.revokeObjectURL(u);foxMediaUrls=[];}
+function foxAttachmentControl(){
+ return '<div class="media-tools"><input id="chatMediaFile" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" style="max-width:180px;color:var(--muted)"><button class="secondary" onclick="sendPickedMedia()">ارسال فایل</button><button class="secondary" id="voiceRecordBtn" onclick="toggleVoiceRecord()">🎙️ ضبط ویس</button></div><div id="voiceStatus" class="status"></div>';
+}
+async function renderChats(){
+ const body=document.getElementById('tabBody');
+ body.innerHTML='<p class="sub">گفتگوهای FoxChat</p><div style="display:flex;gap:8px"><input class="input" id="newChatUser" placeholder="نام کاربری دوستت"><button class="secondary" onclick="startChat()">شروع چت</button></div><div id="chatList"></div>';
+ try{const rows=await api('/chat/conversations');document.getElementById('chatList').innerHTML=rows.map(c=>'<div class="chatrow" onclick="openChat('+c.id+')"><div class="avatar">💬</div><div><b>'+safe(c.members.filter(x=>x!==document.getElementById('helloName').textContent).join(', ')||c.title||'گفتگو')+'</b><br><small>'+safe(c.last_message||'هنوز پیامی نیست')+'</small></div></div>').join('')||'<p class="sub">هنوز گفتگویی نداری. نام کاربری دوستت را وارد کن.</p>';}catch(e){document.getElementById('chatList').innerHTML='<p class="status error">'+safe(e.message)+'</p>';}
+}
+async function openChat(id){
+ activeConversation=id;foxClearMediaUrls();
+ const body=document.getElementById('tabBody');
+ body.innerHTML='<button class="back" onclick="showTab(\'چت‌ها\',document.querySelector(\'.navbtn.active\'))">← بازگشت</button><div class="media-tools"><button class="secondary" onclick="startFoxCall(\'audio\')">📞 تماس صوتی</button><button class="secondary" onclick="startFoxCall(\'video\')">📹 تماس تصویری</button></div><div id="messages" style="min-height:220px;max-height:48vh;overflow:auto"></div><div style="display:flex;gap:8px;margin-top:12px"><input class="input" id="messageText" placeholder="پیامت را بنویس…" maxlength="4000"><button class="primary" style="width:auto" onclick="sendMessage()">ارسال</button></div>'+foxAttachmentControl()+'<div id="callArea"></div>';
+ await loadMessages();if(chatPoll)clearInterval(chatPoll);chatPoll=setInterval(loadMessages,5000);
+}
+async function loadMessages(){
+ if(!activeConversation)return;
+ try{
+  const rows=await api('/chat/conversations/'+activeConversation+'/messages');
+  const el=document.getElementById('messages');if(!el)return;
+  foxClearMediaUrls();
+  const rendered=await Promise.all(rows.map(async m=>{
+   let attachment='';
+   if(m.media_id){try{const u=await foxMediaUrl(m.media_id);if(m.media_type==='audio')attachment='<audio controls class="media-preview" src="'+u+'"></audio>';else if(m.media_type==='video')attachment='<video controls playsinline class="media-preview" src="'+u+'"></video>';else attachment='<img class="media-preview" src="'+u+'" alt="تصویر پیام">';}catch(e){attachment='<small>پیوست در دسترس نیست</small>';}}
+   return '<div class="chatrow"><div><b>'+safe(m.sender)+'</b><br><span>'+safe(m.body)+'</span>'+attachment+'<br><small>'+new Date(m.created_at).toLocaleString()+'</small></div></div>';
+  }));
+  el.innerHTML=rendered.join('')||'<p class="sub">اولین پیام را بفرست!</p>';el.scrollTop=el.scrollHeight;
+ }catch(e){toast(e.message);}
+}
+async function sendPickedMedia(){
+ const input=document.getElementById('chatMediaFile');const file=input?.files?.[0];if(!file||!activeConversation)return;
+ const kind=file.type.startsWith('video/')?'video':file.type.startsWith('image/')?'image':'';
+ if(!kind){toast('فقط تصویر یا ویدئو انتخاب کن.');return;}
+ try{await foxUpload('/chat/conversations/'+activeConversation+'/messages/media',file,{kind});input.value='';await loadMessages();}catch(e){toast(e.message);}
+}
+async function toggleVoiceRecord(){
+ const btn=document.getElementById('voiceRecordBtn');const status=document.getElementById('voiceStatus');
+ if(foxRecorder&&foxRecorder.state==='recording'){foxRecorder.stop();btn.textContent='🎙️ ضبط ویس';return;}
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('ضبط صدا در این مرورگر پشتیبانی نمی‌شود.');return;}
+ try{
+  foxRecording=await navigator.mediaDevices.getUserMedia({audio:true});foxAudioParts=[];
+  const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(x=>MediaRecorder.isTypeSupported(x));
+  foxRecorder=new MediaRecorder(foxRecording,mime?{mimeType:mime}:undefined);
+  foxRecorder.ondataavailable=e=>{if(e.data.size)foxAudioParts.push(e.data);};
+  foxRecorder.onstop=async()=>{
+   foxRecording.getTracks().forEach(t=>t.stop());
+   const blob=new Blob(foxAudioParts,{type:foxRecorder.mimeType||'audio/webm'});
+   if(blob.size>8*1024*1024){toast('ویس بیشتر از ۸ مگابایت است.');return;}
+   const ext=blob.type.includes('mp4')?'m4a':'webm';const file=new File([blob],'voice-note.'+ext,{type:blob.type});
+   try{await foxUpload('/chat/conversations/'+activeConversation+'/messages/media',file,{kind:'audio'});status.textContent='ویس ارسال شد.';await loadMessages();}catch(e){status.textContent=e.message;}
+  };
+  foxRecorder.start();btn.textContent='⏹ توقف و ارسال';status.textContent='در حال ضبط…';
+ }catch(e){toast('اجازهٔ میکروفون داده نشد یا در دسترس نیست.');}
+}
+async function renderStories(){
+ const body=document.getElementById('tabBody');
+ body.innerHTML='<div class="feature"><b>⭕ استوری ۲۴ ساعته</b><input class="input" id="storyCaption" placeholder="متن استوری یا توضیح"><input class="input" id="storyFile" type="file" accept="image/*,video/mp4,video/webm,video/quicktime"><button class="primary" onclick="postStory()">انتشار استوری</button><p class="note">تصویر یا ویدئو را مستقیم از گوشی انتخاب کن؛ حداکثر ۲۰ مگابایت برای ویدئو.</p></div><div id="storyList"></div>';
+ try{
+  const rows=await api('/stories');const parts=await Promise.all(rows.map(async s=>{
+   let media='';if(s.media_id){try{const u=await foxMediaUrl(s.media_id);media=s.media_type==='video'?'<video controls playsinline class="media-preview" src="'+u+'"></video>':'<img class="media-preview" src="'+u+'" alt="استوری">';}catch(e){}}
+   return '<div class="chatrow"><div class="avatar">⭕</div><div><b>'+safe(s.username)+'</b><br>'+safe(s.caption)+media+'<br><small>تا '+new Date(s.expires_at).toLocaleString()+'</small></div></div>';
+  }));
+  document.getElementById('storyList').innerHTML=parts.join('')||'<p class="sub">هنوز استوری‌ای منتشر نشده.</p>';
+ }catch(e){document.getElementById('storyList').innerHTML='<p class="status error">'+safe(e.message)+'</p>';}
+}
+async function postStory(){
+ const caption=document.getElementById('storyCaption').value.trim();const file=document.getElementById('storyFile').files[0];
+ try{if(file){const kind=file.type.startsWith('video/')?'video':file.type.startsWith('image/')?'image':'';if(!kind)throw new Error('فقط تصویر یا ویدئو انتخاب کن.');await foxUpload('/stories/upload',file,{caption,kind});}else{await api('/stories',{method:'POST',body:JSON.stringify({caption,media_type:'text'})});}toast('استوری منتشر شد.');await renderStories();}catch(e){toast(e.message);}
+}
+async function renderReels(){
+ const body=document.getElementById('tabBody');
+ body.innerHTML='<div class="feature"><b>🎬 انتشار ویدئو در Fox Reels</b><input class="input" id="reelCaption" placeholder="توضیح ویدئو"><input class="input" id="reelFile" type="file" accept="video/mp4,video/webm,video/quicktime"><button class="primary" onclick="postReel()">بارگذاری و انتشار ویدئو</button><p class="note">نیازی به لینک نیست؛ فایل را از گالری انتخاب کن. حداکثر ۲۰ مگابایت.</p></div><div id="reelList"></div>';
+ try{
+  const rows=await api('/reels');const parts=await Promise.all(rows.map(async r=>{
+   let media='';if(r.media_id){try{const u=await foxMediaUrl(r.media_id);media='<video controls playsinline class="media-preview" src="'+u+'"></video>';}catch(e){}}else if(r.video_url){media='<a href="'+safe(r.video_url)+'" target="_blank" rel="noopener">مشاهده ویدئو</a>';}
+   return '<div class="chatrow"><div class="avatar">🎬</div><div><b>'+safe(r.username)+'</b><br>'+safe(r.caption)+media+'</div></div>';
+  }));
+  document.getElementById('reelList').innerHTML=parts.join('')||'<p class="sub">هنوز ویدئویی منتشر نشده.</p>';
+ }catch(e){document.getElementById('reelList').innerHTML='<p class="status error">'+safe(e.message)+'</p>';}
+}
+async function postReel(){
+ const file=document.getElementById('reelFile').files[0];const caption=document.getElementById('reelCaption').value.trim();
+ if(!file){toast('اول یک ویدئو از گوشی انتخاب کن.');return;}
+ try{await foxUpload('/reels/upload',file,{caption});toast('ویدئو منتشر شد.');await renderReels();}catch(e){toast(e.message);}
+}
+function renderCallTab(){
+ document.getElementById('tabBody').innerHTML='<div class="feature"><b>📞 تماس‌های FoxChat</b><p class="sub">برای تماس، ابتدا گفتگوی دوستت را باز کن و دکمهٔ تماس صوتی یا تصویری را بزن. تماس گروهی هنوز پشتیبانی نمی‌شود.</p><div id="callArea"></div></div>';
+}
+async function showTab(t,b){
+ document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));if(b)b.classList.add('active');
+ document.getElementById('tabTitle').textContent=t;
+ if(chatPoll){clearInterval(chatPoll);chatPoll=null;}
+ if(t==='چت‌ها'){await renderChats();return;}
+ if(t==='استوری‌ها'){foxClearMediaUrls();await renderStories();return;}
+ if(t==='ویدئوهای کوتاه'){foxClearMediaUrls();await renderReels();return;}
+ if(t==='تماس‌ها'){renderCallTab();return;}
+ if(t==='پروفایل'){document.getElementById('tabBody').innerHTML='<div class="feature"><b>👤 '+safe(document.getElementById('helloName').textContent)+'</b><br>حساب FoxID متصل است.<br><button class="secondary" onclick="logout()">خروج از حساب</button></div>';return;}
+}
+async function startFoxCall(type){
+ if(!activeConversation){toast('ابتدا یک گفتگوی دونفره را باز کن.');return;}
+ if(foxCall){toast('یک تماس در حال اجراست.');return;}
+ if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection){toast('تماس در این مرورگر پشتیبانی نمی‌شود.');return;}
+ try{
+  const result=await api('/calls',{method:'POST',body:JSON.stringify({conversation_id:activeConversation,call_type:type})});
+  foxCall={id:result.id,type,initiator:true,pc:null,stream:null,conversationId:activeConversation};
+  await setupFoxPeer();
+  const offer=await foxCall.pc.createOffer();await foxCall.pc.setLocalDescription(offer);
+  await sendFoxSignal('offer',JSON.stringify(foxCall.pc.localDescription));
+  foxStartCallPolling();renderFoxCallArea('در حال تماس با '+result.peer+'…');
+ }catch(e){await cleanupFoxCall(false);toast(e.message||'شروع تماس ناموفق بود.');}
+}
+async function setupFoxPeer(){
+ const call=foxCall;
+ call.stream=await navigator.mediaDevices.getUserMedia({audio:true,video:call.type==='video'});
+ call.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+ call.stream.getTracks().forEach(t=>call.pc.addTrack(t,call.stream));
+ call.pc.onicecandidate=e=>{if(e.candidate)sendFoxSignal('ice-candidate',JSON.stringify(e.candidate)).catch(()=>{});};
+ call.pc.ontrack=e=>{const remote=document.getElementById('foxRemoteVideo');if(remote)remote.srcObject=e.streams[0];};
+ call.pc.onconnectionstatechange=()=>{const s=document.getElementById('foxCallStatus');if(s)s.textContent='وضعیت تماس: '+call.pc.connectionState;};
+}
+function renderFoxCallArea(label){
+ const area=document.getElementById('callArea');if(!area)return;
+ area.innerHTML='<div class="call-panel"><b>FoxChat Call</b><p id="foxCallStatus" class="status">'+safe(label)+'</p><div class="call-videos"><div><small>تماس تو</small><video id="foxLocalVideo" autoplay muted playsinline></video></div><div><small>طرف مقابل</small><video id="foxRemoteVideo" autoplay playsinline></video></div></div><button class="primary" style="background:#ff7777;color:#210909" onclick="endFoxCall()">پایان تماس</button></div>';
+ const local=document.getElementById('foxLocalVideo');if(local&&foxCall?.stream)local.srcObject=foxCall.stream;
+}
+async function sendFoxSignal(signal_type,payload=''){if(!foxCall)return;await api('/calls/'+foxCall.id+'/signals',{method:'POST',body:JSON.stringify({signal_type,payload})});}
+function foxStartCallPolling(){if(foxCallPoll)clearInterval(foxCallPoll);foxSignalCursor=0;foxCallPoll=setInterval(pollFoxSignals,1300);}
+async function pollFoxSignals(){
+ if(!foxCall)return;
+ try{
+  const signals=await api('/calls/'+foxCall.id+'/signals?after_id='+foxSignalCursor);
+  for(const s of signals){foxSignalCursor=Math.max(foxSignalCursor,s.id);
+   if(s.type==='offer'&&!foxCall.initiator){const offer=JSON.parse(s.payload);await foxCall.pc.setRemoteDescription(offer);const answer=await foxCall.pc.createAnswer();await foxCall.pc.setLocalDescription(answer);await sendFoxSignal('answer',JSON.stringify(foxCall.pc.localDescription));}
+   else if(s.type==='answer'&&foxCall.initiator){await foxCall.pc.setRemoteDescription(JSON.parse(s.payload));}
+   else if(s.type==='ice-candidate'){try{await foxCall.pc.addIceCandidate(JSON.parse(s.payload));}catch(e){}}
+   else if(s.type==='hangup'||s.type==='reject'){toast(s.type==='reject'?'تماس رد شد.':'تماس پایان یافت.');await cleanupFoxCall(false);}
+  }
+ }catch(e){}
+}
+async function checkFoxIncoming(){
+ if(!authToken()||foxCall)return;
+ try{
+  const rows=await api('/calls/incoming');
+  const call=rows.find(x=>!foxIncomingSeen.has(x.id));if(!call)return;
+  foxIncomingSeen.add(call.id);
+  let panel=document.getElementById('foxIncomingCall');if(!panel){panel=document.createElement('div');panel.id='foxIncomingCall';panel.className='incoming-call';document.body.appendChild(panel);}
+  panel.innerHTML='<b>تماس '+(call.call_type==='video'?'تصویری':'صوتی')+' از '+safe(call.caller)+'</b><div class="media-tools"><button class="primary" style="width:auto" onclick="acceptFoxCall('+call.id+','+call.conversation_id+',\''+call.call_type+'\')">پاسخ</button><button class="secondary" onclick="rejectFoxCall('+call.id+')">رد تماس</button></div>';
+ }catch(e){}
+}
+async function acceptFoxCall(id,conversationId,type){
+ const panel=document.getElementById('foxIncomingCall');if(panel)panel.remove();
+ try{
+  foxCall={id,type,initiator:false,pc:null,stream:null,conversationId};activeConversation=conversationId;
+  await setupFoxPeer();await api('/calls/'+id+'/accept',{method:'POST'});
+  renderFoxCallArea('تماس وصل می‌شود…');foxStartCallPolling();await pollFoxSignals();
+ }catch(e){await cleanupFoxCall(false);toast(e.message||'پاسخ به تماس ممکن نشد.');}
+}
+async function rejectFoxCall(id){
+ const p=document.getElementById('foxIncomingCall');if(p)p.remove();
+ try{await api('/calls/'+id+'/signals',{method:'POST',body:JSON.stringify({signal_type:'reject',payload:''})});}catch(e){}
+}
+async function endFoxCall(){
+ if(!foxCall)return;try{await sendFoxSignal('hangup','');await api('/calls/'+foxCall.id+'/end',{method:'POST'});}catch(e){}
+ await cleanupFoxCall(false);toast('تماس پایان یافت.');
+}
+async function cleanupFoxCall(callServer){
+ if(foxCallPoll)clearInterval(foxCallPoll);foxCallPoll=null;
+ if(foxCall?.stream)foxCall.stream.getTracks().forEach(t=>t.stop());
+ if(foxCall?.pc)foxCall.pc.close();
+ foxCall=null;foxSignalCursor=0;
+ const area=document.getElementById('callArea');if(area)area.innerHTML='';
+}
+setInterval(checkFoxIncoming,4500);
+</script>
+
 </body>
 </html>
