@@ -87,6 +87,13 @@ class MessageEditInput(BaseModel):
 class ConversationInput(BaseModel):
     username: str = Field(min_length=3, max_length=32)
 
+class GroupConversationInput(BaseModel):
+    title: str = Field(min_length=1, max_length=120)
+    usernames: list[str] = Field(min_length=1, max_length=49)
+
+class AddGroupMemberInput(BaseModel):
+    username: str = Field(min_length=3, max_length=32)
+
 class StoryInput(BaseModel):
     caption: str = Field(default="", max_length=500)
     media_url: Optional[HttpUrl] = None
@@ -184,6 +191,57 @@ def create_conversation(payload: ConversationInput, db: Session = Depends(get_db
                 ConversationMember(conversation_id=conv.id, user_id=other.id)])
     db.commit()
     return {"id": conv.id, "created": True}
+
+@router.post("/chat/groups", status_code=201)
+def create_group(payload: GroupConversationInput, db: Session = Depends(get_db),
+                 user: User = Depends(current_account)):
+    title = payload.title.strip()
+    if not title:
+        raise HTTPException(status_code=400, detail="Group name cannot be empty.")
+    wanted = list(dict.fromkeys(name.strip().lower() for name in payload.usernames if name.strip()))
+    if user.username.lower() in wanted:
+        wanted.remove(user.username.lower())
+    if not wanted:
+        raise HTTPException(status_code=400, detail="A group needs at least one other member.")
+    users = db.scalars(select(User).where(User.is_active.is_(True))).all()
+    by_name = {item.username.lower(): item for item in users}
+    missing = [name for name in wanted if name not in by_name]
+    if missing:
+        raise HTTPException(status_code=404, detail="FoxChat account not found: " + ", ".join(missing))
+    conv = Conversation(is_group=True, title=title)
+    db.add(conv)
+    db.flush()
+    db.add(ConversationMember(conversation_id=conv.id, user_id=user.id))
+    db.add_all([ConversationMember(conversation_id=conv.id, user_id=by_name[name].id) for name in wanted])
+    db.commit()
+    return {"id": conv.id, "created": True, "title": title,
+            "members": [user.username] + [by_name[name].username for name in wanted]}
+
+
+@router.post("/chat/conversations/{conversation_id}/members", status_code=201)
+def add_group_member(conversation_id: int, payload: AddGroupMemberInput,
+                     db: Session = Depends(get_db), user: User = Depends(current_account)):
+    conv = member_conversation(db, conversation_id, user.id)
+    if not conv.is_group:
+        raise HTTPException(status_code=400, detail="Members can only be added to group chats.")
+    username = payload.username.strip().lower()
+    users = db.scalars(select(User).where(User.is_active.is_(True))).all()
+    target = next((item for item in users if item.username.lower() == username), None)
+    if target is None:
+        raise HTTPException(status_code=404, detail="Active FoxChat account not found.")
+    existing = db.scalar(select(ConversationMember).where(
+        ConversationMember.conversation_id == conversation_id,
+        ConversationMember.user_id == target.id))
+    if existing:
+        raise HTTPException(status_code=409, detail="This account is already in the group.")
+    count = len(db.scalars(select(ConversationMember).where(
+        ConversationMember.conversation_id == conversation_id)).all())
+    if count >= 50:
+        raise HTTPException(status_code=400, detail="Groups can have up to 50 members.")
+    db.add(ConversationMember(conversation_id=conversation_id, user_id=target.id))
+    db.commit()
+    return {"added": True, "username": target.username, "member_count": count + 1}
+
 
 @router.get("/chat/conversations/{conversation_id}/messages")
 def list_messages(conversation_id: int, before_id: int | None = None, limit: int = Query(50, ge=1, le=100),
