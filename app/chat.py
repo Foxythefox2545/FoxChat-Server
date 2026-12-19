@@ -186,8 +186,8 @@ async def save_profile_image(file: UploadFile, db: Session, user: User):
     if len(data) > MAX_PROFILE_IMAGE_BYTES:
         raise HTTPException(status_code=413, detail="Profile images must be 5 MB or smaller.")
     valid_signature = (
-        (content_type == "image/jpeg" and data.startswith(b"\\xff\\xd8\\xff")) or
-        (content_type == "image/png" and data.startswith(b"\\x89PNG\\r\\n\\x1a\\n")) or
+        (content_type == "image/jpeg" and data.startswith(b"\xff\xd8\xff")) or
+        (content_type == "image/png" and data.startswith(b"\x89PNG\r\n\x1a\n")) or
         (content_type == "image/gif" and data.startswith((b"GIF87a", b"GIF89a"))) or
         (content_type == "image/webp" and len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP")
     )
