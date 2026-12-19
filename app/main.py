@@ -9,6 +9,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from . import models  # noqa: F401 - register models with SQLAlchemy metadata
 from .auth.foxid import router as foxid_router
 from .auth.session import router as session_router
+from .chat import router as chat_router
 from .database import Base, engine
 
 
@@ -41,7 +42,7 @@ app.add_middleware(
 # Keep CORS restricted. Add the exact web-client origin when it is deployed.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[],
+    allow_origins=[origin.strip() for origin in os.getenv("CORS_ORIGINS", "https://foxythefox2545.github.io").split(",") if origin.strip()],
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
@@ -49,6 +50,7 @@ app.add_middleware(
 
 app.include_router(foxid_router)
 app.include_router(session_router)
+app.include_router(chat_router)
 
 
 @app.get("/", tags=["general"])
