@@ -1,0 +1,20 @@
+{
+  "name": "FoxChat",
+  "short_name": "FoxChat",
+  "description": "پیام‌رسان اجتماعی FoxChat",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#071522",
+  "theme_color": "#071522",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
