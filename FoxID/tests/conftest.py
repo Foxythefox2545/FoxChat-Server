@@ -16,8 +16,17 @@ os.environ['FOXID_TOKEN_AUDIENCE'] = 'foxid-test-suite'
 import pytest
 from fastapi.testclient import TestClient
 from app.main import app
+from app.database import SessionLocal
+from app.models import Account
 
 @pytest.fixture
 def client():
+    # Keep each test independent while reusing the isolated test database.
+    db = SessionLocal()
+    try:
+        db.query(Account).delete()
+        db.commit()
+    finally:
+        db.close()
     with TestClient(app) as test_client:
         yield test_client
