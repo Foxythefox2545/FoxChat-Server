@@ -19,6 +19,10 @@ async def lifespan(app: FastAPI):
     yield
 
 
+session_secret = os.getenv("SESSION_SECRET", "")
+if os.getenv("APP_ENV", "development") == "production" and len(session_secret) < 32:
+    raise RuntimeError("Set SESSION_SECRET to a long random value (at least 32 characters) in production.")
+
 app = FastAPI(
     title="FoxChat Server",
     description="Private backend foundation for FoxChat.",
@@ -28,7 +32,7 @@ app = FastAPI(
 
 app.add_middleware(
     SessionMiddleware,
-    secret_key=os.getenv("SESSION_SECRET", "development-only-change-me"),
+    secret_key=session_secret or "development-only-change-me",
     same_site="lax",
     https_only=os.getenv("APP_ENV", "development") == "production",
     max_age=60 * 60 * 8,
