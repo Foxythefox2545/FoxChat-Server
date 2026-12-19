@@ -46,6 +46,7 @@ main{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;align-items:stretc
 @keyframes foxOrbit{to{transform:rotate(360deg)}}@keyframes foxFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}@keyframes foxPulse{0%,100%{transform:scale(1);box-shadow:0 0 35px #22c7e966,0 0 90px #278cff33}50%{transform:scale(1.055);box-shadow:0 0 55px #22c7e9aa,0 0 115px #278cff55}}@keyframes foxLoad{0%{transform:translateX(-130%)}100%{transform:translateX(300%)}}
 @media(prefers-reduced-motion:reduce){#foxSplash *{animation:none!important}#foxSplash{transition:none}}
 
+.settings-page{max-width:760px;margin:0 auto;display:grid;gap:16px}.settings-card{padding:20px;border:1px solid var(--line);border-radius:18px;background:var(--panel)}.settings-card h3{margin:0 0 8px}.settings-field{display:grid;gap:8px;margin:18px 0;color:var(--text)}.settings-check{display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--text)}.settings-check input{width:18px;height:18px;accent-color:var(--cyan)}.compact-ui .navbtn{padding:8px;margin:1px 0}.compact-ui .chatrow{padding:9px 4px}.compact-ui .content{padding:16px}
 .profile-editor{max-width:900px;margin:0 auto;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:#0a1c2a}.profile-banner{height:220px;background:linear-gradient(135deg,#123b55,#10283b 55%,#16405a);background-size:cover;background-position:center;position:relative}.profile-banner.has-banner{background-repeat:no-repeat}.profile-avatar{position:absolute;right:26px;bottom:-48px;width:112px;height:112px;border-radius:50%;border:5px solid #0a1c2a;background:#17435b;display:grid;place-items:center;font-size:42px;overflow:hidden}.profile-avatar img{width:100%;height:100%;object-fit:cover}.profile-details{padding:58px 26px 24px}.profile-details h3{margin:0 0 6px}.profile-controls{max-width:560px}.profile-controls label{display:block;color:var(--muted);font-size:13px;margin-top:12px}.profile-controls .input{margin-top:7px}.profile-controls .secondary{margin-left:6px}@media(max-width:600px){.profile-banner{height:160px}.profile-avatar{width:88px;height:88px;bottom:-38px}.profile-details{padding:48px 16px 18px}}
 </style>
 </head>
@@ -123,7 +124,30 @@ function demoLogin(){let n=document.getElementById('demoName').value.trim()||'Fo
 function logout(){localStorage.removeItem('foxid_access_token');sessionStorage.removeItem('foxid_access_token');if(chatPoll)clearInterval(chatPoll);activeConversation=null;document.getElementById('appScreen').classList.remove('active');document.getElementById('loginScreen').style.display='grid'}
 function showTab(t,b){document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById('tabTitle').textContent=t;let body=document.getElementById('tabBody');if(chatPoll){clearInterval(chatPoll);chatPoll=null;}if(t==='چت‌ها'){renderChats();return;}if(t==='استوری‌ها'){renderStories();return;}if(t==='ویدئوهای کوتاه'){renderReels();return;}if(t==='تماس‌ها'){body.innerHTML='<div class="feature"><b>📞 تماس صوتی و تصویری</b><br>تماس امن در مرحلهٔ بعد با WebRTC و سرور سیگنالینگ اضافه می‌شود.</div>';return;}if(t==='پروفایل'){renderProfile();return;}if(t==='تنظیمات'){renderSettings();return;}}
 
-function renderSettings(){renderProfile();document.getElementById('tabTitle').textContent='تنظیمات';}
+function renderSettings(){
+ const body=document.getElementById('tabBody');
+ const accent=localStorage.getItem('foxchat_accent')||'#22c7e9';
+ const compact=localStorage.getItem('foxchat_compact')==='true';
+ body.innerHTML='<div class="settings-page"><section class="settings-card"><h3>🎨 ظاهر برنامه</h3><p class="sub">رنگ اصلی و چیدمان FoxChat را تغییر بده.</p><label class="settings-field">رنگ تأکیدی<select id="foxAccent" class="input" onchange="saveFoxSettings()"><option value="#22c7e9">آبی فیروزه‌ای</option><option value="#55d68b">سبز</option><option value="#b58cff">بنفش</option><option value="#ffad5c">نارنجی</option><option value="#ff6f91">صورتی</option></select></label><label class="settings-check"><input id="foxCompact" type="checkbox" onchange="saveFoxSettings()"> چیدمان فشرده (فاصله کمتر بین دکمه‌ها)</label><button class="secondary" onclick="resetFoxSettings()">بازگردانی تنظیمات پیش‌فرض</button></section><section class="settings-card"><h3>🔐 حساب کاربری</h3><p class="sub">حساب فعلی: <b>'+safe(document.getElementById('helloName').textContent)+'</b></p><button class="secondary" onclick="logout()">خروج از حساب</button></section><p class="note">تنظیمات ظاهری فقط روی همین دستگاه و مرورگر ذخیره می‌شوند.</p></div>';
+ document.getElementById('foxAccent').value=accent;
+ document.getElementById('foxCompact').checked=compact;
+ applyFoxSettings();
+}
+function applyFoxSettings(){
+ const accent=localStorage.getItem('foxchat_accent')||'#22c7e9';
+ document.documentElement.style.setProperty('--cyan',accent);
+ document.body.classList.toggle('compact-ui',localStorage.getItem('foxchat_compact')==='true');
+}
+function saveFoxSettings(){
+ localStorage.setItem('foxchat_accent',document.getElementById('foxAccent').value);
+ localStorage.setItem('foxchat_compact',String(document.getElementById('foxCompact').checked));
+ applyFoxSettings();toast('تنظیمات ذخیره شد.');
+}
+function resetFoxSettings(){
+ localStorage.removeItem('foxchat_accent');localStorage.removeItem('foxchat_compact');
+ applyFoxSettings();renderSettings();toast('تنظیمات به حالت پیش‌فرض برگشت.');
+}
+applyFoxSettings();
 
 async function renderProfile(){
  const body=document.getElementById('tabBody'),username=document.getElementById('helloName').textContent;
