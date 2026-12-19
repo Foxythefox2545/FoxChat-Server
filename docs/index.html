@@ -244,20 +244,37 @@ async function openChat(id){
  await loadMessages();if(chatPoll)clearInterval(chatPoll);chatPoll=setInterval(loadMessages,5000);
 }
 async function loadMessages(){
- if(!activeConversation)return;
- try{
-  const rows=await api('/chat/conversations/'+activeConversation+'/messages');
-  const el=document.getElementById('messages');if(!el)return;
-  foxClearMediaUrls();
-  const rendered=await Promise.all(rows.map(async m=>{
-   let attachment='';
-   if(m.media_id){try{const u=await foxMediaUrl(m.media_id);if(m.media_type==='audio')attachment='<audio controls class="media-preview" src="'+u+'"></audio>';else if(m.media_type==='video')attachment='<video controls playsinline class="media-preview" src="'+u+'"></video>';else attachment='<img class="media-preview" src="'+u+'" alt="تصویر پیام">';}catch(e){attachment='<small>پیوست در دسترس نیست</small>';}}
-   return '<div class="chatrow"><div><b>'+safe(m.sender)+'</b><br><span>'+safe(m.body)+'</span>'+attachment+'<br><small>'+new Date(m.created_at).toLocaleString()+'</small></div></div>';
-  }));
-  el.innerHTML=rendered.join('')||'<p class="sub">اولین پیام را بفرست!</p>';el.scrollTop=el.scrollHeight;
- }catch(e){toast(e.message);}
-}
-async function sendPickedMedia(){
+  if(!activeConversation)return;
+  try{
+   const rows=await api('/chat/conversations/'+activeConversation+'/messages');
+   const el=document.getElementById('messages');if(!el)return;
+   const signature=JSON.stringify(rows.map(m=>[m.id,m.body,m.edited_at,m.media_id]));
+   if(el.dataset.signature===signature)return;
+   const wasNearBottom=el.scrollHeight-el.scrollTop-el.clientHeight<90;
+   foxClearMediaUrls();
+   const rendered=await Promise.all(rows.map(async m=>{
+    let attachment='';
+    if(m.media_id){try{const u=await foxMediaUrl(m.media_id);if(m.media_type==='audio')attachment='<audio controls class="media-preview" src="'+u+'"></audio>';else if(m.media_type==='video')attachment='<video controls playsinline class="media-preview" src="'+u+'"></video>';else attachment='<img class="media-preview" src="'+u+'" alt="تصویر پیام">';}catch(e){attachment='<small>پیوست در دسترس نیست</small>';}}
+    const controls=m.is_mine?'<div class="media-tools">'+(m.media_type==='text'?'<button class="secondary" onclick="editFoxMessage('+m.id+')">ویرایش</button>':'')+'<button class="secondary" onclick="deleteFoxMessage('+m.id+')">حذف</button></div>':'';
+    return '<div class="chatrow"><div><b>'+safe(m.sender)+'</b><br><span>'+safe(m.body)+'</span>'+attachment+'<br><small>'+new Date(m.created_at).toLocaleString()+(m.edited_at?' · ویرایش‌شده':'')+'</small>'+controls+'</div></div>';
+   }));
+   el.innerHTML=rendered.join('')||'<p class="sub">اولین پیام را بفرست!</p>';
+   el.dataset.signature=signature;
+   if(wasNearBottom)el.scrollTop=el.scrollHeight;
+  }catch(e){toast(e.message);}
+ }
+ async function editFoxMessage(id){
+  const body=prompt('متن جدید پیام را وارد کن:');if(body===null)return;
+  if(!body.trim()){toast('متن پیام نمی‌تواند خالی باشد.');return;}
+  try{await api('/chat/conversations/'+activeConversation+'/messages/'+id,{method:'PATCH',body:JSON.stringify({body:body.trim()})});toast('پیام ویرایش شد.');await loadMessages();}
+  catch(e){toast(e.message);}
+ }
+ async function deleteFoxMessage(id){
+  if(!confirm('این پیام برای همهٔ اعضای گفتگو حذف شود؟'))return;
+  try{await api('/chat/conversations/'+activeConversation+'/messages/'+id,{method:'DELETE'});toast('پیام حذف شد.');await loadMessages();}
+  catch(e){toast(e.message);}
+ }
+ async function sendPickedMedia(){
  const input=document.getElementById('chatMediaFile');const file=input?.files?.[0];if(!file||!activeConversation)return;
  const kind=file.type.startsWith('video/')?'video':file.type.startsWith('image/')?'image':'';
  if(!kind){toast('فقط تصویر یا ویدئو انتخاب کن.');return;}
@@ -288,7 +305,7 @@ async function renderStories(){
  try{
   const rows=await api('/stories');const parts=await Promise.all(rows.map(async s=>{
    let media='';if(s.media_id){try{const u=await foxMediaUrl(s.media_id);media=s.media_type==='video'?'<video controls playsinline class="media-preview" src="'+u+'"></video>':'<img class="media-preview" src="'+u+'" alt="استوری">';}catch(e){}}
-   return '<div class="chatrow"><div class="avatar">⭕</div><div><b>'+safe(s.username)+'</b><br>'+safe(s.caption)+media+'<br><small>تا '+new Date(s.expires_at).toLocaleString()+'</small></div></div>';
+   return '<div class="chatrow"><div class="avatar">⭕</div><div><b>'+safe(s.username)+'</b><br>'+safe(s.caption)+media+'<br><small>تا '+new Date(s.expires_at).toLocaleString()+'</small><br>'+(s.username!==document.getElementById('helloName').textContent?'<button class="secondary" onclick="submitFoxReport(\'story\','+s.id+')">گزارش استوری</button>':'')+'</div></div>';
   }));
   document.getElementById('storyList').innerHTML=parts.join('')||'<p class="sub">هنوز استوری‌ای منتشر نشده.</p>';
  }catch(e){document.getElementById('storyList').innerHTML='<p class="status error">'+safe(e.message)+'</p>';}
@@ -303,7 +320,7 @@ async function renderReels(){
  try{
   const rows=await api('/reels');const parts=await Promise.all(rows.map(async r=>{
    let media='';if(r.media_id){try{const u=await foxMediaUrl(r.media_id);media='<video controls playsinline class="media-preview" src="'+u+'"></video>';}catch(e){}}else if(r.video_url){media='<a href="'+safe(r.video_url)+'" target="_blank" rel="noopener">مشاهده ویدئو</a>';}
-   return '<div class="chatrow"><div class="avatar">🎬</div><div><b>'+safe(r.username)+'</b><br>'+safe(r.caption)+media+'</div></div>';
+   return '<div class="chatrow"><div class="avatar">🎬</div><div><b>'+safe(r.username)+'</b><br>'+safe(r.caption)+media+'<br>'+(r.username!==document.getElementById('helloName').textContent?'<button class="secondary" onclick="submitFoxReport(\'reel\','+r.id+')">گزارش ریل</button>':'')+'</div></div>';
   }));
   document.getElementById('reelList').innerHTML=parts.join('')||'<p class="sub">هنوز ویدئویی منتشر نشده.</p>';
  }catch(e){document.getElementById('reelList').innerHTML='<p class="status error">'+safe(e.message)+'</p>';}
