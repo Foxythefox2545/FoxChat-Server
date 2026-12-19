@@ -1,10 +1,13 @@
 """FoxChat API entry point."""
+import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.sessions import SessionMiddleware
 
 from . import models  # noqa: F401 - register models with SQLAlchemy metadata
+from .auth.foxid import router as foxid_router
 from .database import Base, engine
 
 
@@ -18,11 +21,19 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="FoxChat Server",
     description="Private backend foundation for FoxChat.",
-    version="0.1.0",
+    version="0.2.0",
     lifespan=lifespan,
 )
 
-# Keep CORS restricted. Add the real web-client origin when it is deployed.
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=os.getenv("SESSION_SECRET", "development-only-change-me"),
+    same_site="lax",
+    https_only=os.getenv("APP_ENV", "development") == "production",
+    max_age=60 * 60 * 8,
+)
+
+# Keep CORS restricted. Add the exact web-client origin when it is deployed.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[],
@@ -31,10 +42,12 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
+app.include_router(foxid_router)
+
 
 @app.get("/", tags=["general"])
 def root():
-    return {"name": "FoxChat Server", "version": "0.1.0", "docs": "/docs"}
+    return {"name": "FoxChat Server", "version": "0.2.0", "docs": "/docs"}
 
 
 @app.get("/health", tags=["general"])
