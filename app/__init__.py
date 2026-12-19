@@ -1,0 +1,1 @@
+"""FoxChat server application package."""
