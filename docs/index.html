@@ -55,7 +55,7 @@ main{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;align-items:stretc
 </main>
 <section id="appScreen" class="screen">
 <div class="app"><aside class="side"><div class="brand brandmini" style="font-size:18px;margin:5px 0 18px"><div class="logo" style="width:34px;height:34px;font-size:18px">狐</div>FoxChat</div>
-<button class="navbtn active" onclick="showTab('چت‌ها',this)">💬 چت‌ها</button><button class="navbtn" onclick="showTab('استوری‌ها',this)">⭕ استوری‌ها</button><button class="navbtn" onclick="showTab('ویدئوهای کوتاه',this)">🎬 ویدئوها</button><button class="navbtn" onclick="showTab('استیکر و GIF',this)">✨ استیکر و GIF</button><button class="navbtn" onclick="showTab('تماس‌ها',this)">📞 تماس‌ها</button><button class="navbtn" onclick="showTab('پروفایل',this)">👤 پروفایل</button><button class="navbtn" onclick="logout()">↩ خروج</button></aside>
+<button class="navbtn active" onclick="showTab('چت‌ها',this)">💬 چت‌ها</button><button class="navbtn" onclick="showTab('استوری‌ها',this)">⭕ استوری‌ها</button><button class="navbtn" onclick="showTab('ویدئوهای کوتاه',this)">🎬 ویدئوها</button><button class="navbtn" onclick="showTab('استیکر و GIF',this)">✨ استیکر و GIF</button><button class="navbtn" onclick="showTab('تماس‌ها',this)">📞 تماس‌ها</button><button class="navbtn" onclick="showTab('پروفایل',this)">👤 پروفایل</button><button class="navbtn" id="adminNav" style="display:none" onclick="showTab('مدیریت',this)">🛡️ مدیریت</button><button class="navbtn" onclick="logout()">↩ خروج</button></aside>
 <div class="content"><div class="eyebrow">سلام <span id="helloName">Foxy</span> 👋</div><h2 id="tabTitle">چت‌ها</h2><div id="tabBody">
 <div class="storyrow"><div class="story"><div class="ring"><span>＋</span></div>استوری من</div><div class="story"><div class="ring"><span>🦊</span></div>آرین</div><div class="story"><div class="ring"><span>🐼</span></div>سارا</div><div class="story"><div class="ring"><span>🐸</span></div>امیر</div></div>
 <div class="chatrow"><div class="avatar">🦊</div><div><b>Foxy Friend</b><br><small>سلام! به FoxChat خوش اومدی.</small></div><span class="pill">Demo</span></div>
@@ -97,6 +97,7 @@ async function submitFoxID(){
   document.getElementById('helloName').textContent=username;
   document.getElementById('loginScreen').style.display='none';
   document.getElementById('appScreen').classList.add('active');
+  checkFoxAdmin();
   toast(authMode==='register'?'حساب FoxID ساخته شد!':'با موفقیت وارد شدی!');
  }catch(error){authMessage(error.name==='AbortError'?'پاسخ سرور بیش از ۱۵ ثانیه طول کشید. دوباره تلاش کن.':(error.message||'ارتباط با سرور برقرار نشد.'));}
  finally{button.disabled=false;button.textContent=authMode==='login'?'ورود':'ثبت‌نام';}
@@ -155,7 +156,7 @@ async function postReel(){
   toast('ریل منتشر شد.');await renderReels();
  }catch(e){toast(e.message||'انتشار ریل ناموفق بود.');}
 }
-async function restoreRememberedLogin(){const token=localStorage.getItem('foxid_access_token');if(!token)return;try{const r=await fetch(FOXID_API+'/accounts/me',{headers:{'Authorization':'Bearer '+token}});if(!r.ok)throw new Error('expired');const a=await r.json();document.getElementById('helloName').textContent=a.username;document.getElementById('loginScreen').style.display='none';document.getElementById('appScreen').classList.add('active');toast('خوش برگشتی، '+a.username+'!');}catch(e){localStorage.removeItem('foxid_access_token');}}
+async function restoreRememberedLogin(){const token=localStorage.getItem('foxid_access_token');if(!token)return;try{const r=await fetch(FOXID_API+'/accounts/me',{headers:{'Authorization':'Bearer '+token}});if(!r.ok)throw new Error('expired');const a=await r.json();document.getElementById('helloName').textContent=a.username;document.getElementById('loginScreen').style.display='none';document.getElementById('appScreen').classList.add('active');checkFoxAdmin();toast('خوش برگشتی، '+a.username+'!');}catch(e){localStorage.removeItem('foxid_access_token');}}
 restoreRememberedLogin();
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 </script>
@@ -286,8 +287,14 @@ async function showTab(t,b){
  if(t==='ویدئوهای کوتاه'){foxClearMediaUrls();await renderReels();return;}
  if(t==='استیکر و GIF'){renderStickerGifStudio();return;}
  if(t==='تماس‌ها'){renderCallTab();return;}
+ if(t==='مدیریت'){await renderFoxAdmin();return;}
  if(t==='پروفایل'){document.getElementById('tabBody').innerHTML='<div class="feature"><b>👤 '+safe(document.getElementById('helloName').textContent)+'</b><br>حساب FoxID متصل است.<br><button class="secondary" onclick="logout()">خروج از حساب</button></div>';return;}
 }
+
+
+async function checkFoxAdmin(){const nav=document.getElementById('adminNav');if(!nav)return;try{const info=await api('/admin/me');nav.style.display=info.is_admin?'block':'none';}catch(e){nav.style.display='none';}}
+async function renderFoxAdmin(){const body=document.getElementById('tabBody');body.innerHTML='<p class="sub">در حال بارگذاری پنل مدیریت…</p>';try{const [stats,users,logs]=await Promise.all([api('/admin/overview'),api('/admin/users?limit=50'),api('/admin/audit?limit=20')]);body.innerHTML='<div class="studio-grid"><div class="feature"><b>کاربران</b><h2>'+stats.users+'</h2><small>فعال: '+stats.active_users+'</small></div><div class="feature"><b>پیام‌ها</b><h2>'+stats.messages+'</h2></div><div class="feature"><b>استوری فعال</b><h2>'+stats.stories+'</h2></div><div class="feature"><b>ریلز</b><h2>'+stats.reels+'</h2></div></div><h3>مدیریت کاربران</h3><div id="adminUsers">'+users.map(u=>'<div class="chatrow"><div><b>'+safe(u.username)+'</b><br><small>'+ (u.is_active?'فعال':'مسدود') +' · '+new Date(u.created_at).toLocaleDateString()+'</small></div><button class="secondary" onclick="setFoxUserStatus('+u.id+','+(!u.is_active)+')">'+(u.is_active?'مسدودکردن':'فعال‌سازی')+'</button></div>').join('')+'</div><h3>گزارش فعالیت مدیران</h3><div>'+logs.map(x=>'<div class="chatrow"><small>'+safe(x.admin)+' · '+safe(x.action)+' · '+safe(x.target_type)+' #'+x.target_id+' · '+new Date(x.created_at).toLocaleString()+'</small></div>').join('')+'</div><p class="note">دسترسی‌های این پنل در سرور کنترل می‌شوند. فقط حساب‌های فهرست مجاز سرور ادمین هستند.</p>';}catch(e){body.innerHTML='<p class="status error">'+safe(e.message)+'</p>';}}
+async function setFoxUserStatus(id,is_active){if(!confirm(is_active?'این حساب دوباره فعال شود؟':'این حساب مسدود شود؟'))return;try{await api('/admin/users/'+id+'/status',{method:'PATCH',body:JSON.stringify({is_active})});toast('وضعیت حساب به‌روز شد.');await renderFoxAdmin();}catch(e){toast(e.message);}}
 
 /* FoxChat Sticker and GIF Studio */
 let foxStickerBlob=null,foxGifBlob=null;
