@@ -1,27 +1,17 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#07131f">
-  <meta name="description" content="FoxChat — a simple, private-first place to chat.">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07131f"><meta name="description" content="FoxChat — conversations across the Fox ecosystem.">
   <title>FoxChat — Your conversations, connected</title>
-  <link rel="stylesheet" href="./styles.css">
-  <script src="./app.js" defer></script>
+  <link rel="stylesheet" href="./styles.css"><script src="./app.js" defer></script>
 </head>
 <body>
-  <div class="ambient ambient-one"></div>
-  <div class="ambient ambient-two"></div>
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <header class="topbar">
-    <a class="brand" href="#" aria-label="FoxChat home">
-      <span class="brand-mark">F</span><span>Fox<span class="brand-light">Chat</span></span>
-    </a>
-    <div class="top-actions">
-      <span class="preview-pill"><i></i> WEB PREVIEW</span>
-      <button class="text-button" id="languageButton" type="button" aria-label="Switch language">EN</button>
-    </div>
+    <a class="brand" href="#" aria-label="FoxChat home"><span class="brand-mark">F</span><span>Fox<span class="brand-light">Chat</span></span></a>
+    <div class="top-actions"><span class="preview-pill"><i></i> WEB PREVIEW</span><button class="text-button" id="languageButton" type="button">EN</button></div>
   </header>
-
   <main>
     <section class="auth-layout" id="authView">
       <div class="intro">
@@ -32,56 +22,98 @@
           <div class="feature"><span class="feature-icon">✦</span><div><strong>One FoxID</strong><small>Your identity across Fox services.</small></div></div>
           <div class="feature"><span class="feature-icon">◈</span><div><strong>Private by design</strong><small>Your account stays yours.</small></div></div>
           <div class="feature"><span class="feature-icon">↗</span><div><strong>Made to connect</strong><small>Chat with people wherever they are.</small></div></div>
-        </div>
-        <div class="intro-foot"><span class="status-dot"></span> FoxChat is in early beta development</div>
+        </div><div class="intro-foot"><span class="status-dot"></span> FoxChat is in early beta development</div>
       </div>
-
       <section class="auth-card" aria-label="FoxChat account">
-        <div class="card-heading">
-          <div class="mini-mark">F</div>
-          <div><h2 id="formTitle">Welcome back</h2><p id="formSubtitle">Sign in to continue to FoxChat.</p></div>
-        </div>
-        <div class="tabs" role="tablist" aria-label="Account action">
-          <button class="tab active" id="loginTab" role="tab" aria-selected="true" type="button">Sign in</button>
-          <button class="tab" id="signupTab" role="tab" aria-selected="false" type="button">Create account</button>
-        </div>
+        <div class="card-heading"><div class="mini-mark">F</div><div><h2 id="formTitle">Welcome back</h2><p id="formSubtitle">Sign in to continue to FoxChat.</p></div></div>
+        <div class="tabs" role="tablist"><button class="tab active" id="loginTab" type="button">Sign in</button><button class="tab" id="signupTab" type="button">Create account</button></div>
         <form id="authForm">
-          <label for="username">FoxID username</label>
-          <div class="input-wrap"><span class="input-icon">@</span><input id="username" name="username" autocomplete="username" placeholder="Your username" minlength="3" maxlength="32" required></div>
-          <label for="password">Password</label>
-          <div class="input-wrap"><span class="input-icon">⌑</span><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Your password" minlength="8" required><button class="show-password" id="togglePassword" type="button" aria-label="Show password">Show</button></div>
-          <p class="form-note" id="formNote">Use your FoxID to sign in.</p>
-          <button class="primary-button" type="submit"><span id="submitText">Continue</span><span aria-hidden="true">→</span></button>
+          <label for="username">FoxID username</label><div class="input-wrap"><span class="input-icon">@</span><input id="username" autocomplete="username" placeholder="Your username" minlength="3" maxlength="32" required></div>
+          <label for="password">Password</label><div class="input-wrap"><span class="input-icon">⌑</span><input id="password" type="password" autocomplete="current-password" placeholder="Your password" minlength="8" required><button class="show-password" id="togglePassword" type="button">Show</button></div>
+          <p class="form-note" id="formNote">Use your FoxID to sign in.</p><button class="primary-button" type="submit"><span id="submitText">Continue</span><span>→</span></button>
         </form>
         <div class="or-divider"><span></span> OR <span></span></div>
         <button class="provider-button" id="videoLandButton" type="button"><span class="provider-icon">▶</span> Continue with VideoLand <small>SOON</small></button>
-        <p class="legal-note">By continuing, you agree to use FoxChat responsibly. This preview does not create or access real accounts.</p>
-        <div class="notice" id="authNotice" role="status" aria-live="polite" hidden></div>
+        <p class="legal-note">This preview does not create or access real accounts. Never enter a real password here.</p>
+        <div class="notice" id="authNotice" role="status" hidden></div>
+        <button class="preview-launch" id="previewLaunch" type="button">Explore FoxChat preview →</button>
       </section>
     </section>
 
-    <section class="chat-preview hidden" id="chatView">
-      <aside class="sidebar">
-        <div class="sidebar-head"><a class="brand" href="#"><span class="brand-mark">F</span><span>Fox<span class="brand-light">Chat</span></span></a><button class="icon-button" aria-label="More options">···</button></div>
-        <div class="profile-chip"><div class="avatar avatar-self">F</div><div><strong>Preview user</strong><small>Local demo</small></div><span class="online-dot"></span></div>
-        <div class="side-label">MESSAGES <button class="tiny-add" aria-label="New chat">+</button></div>
-        <button class="conversation active"><div class="avatar avatar-fox">🦊</div><div class="conversation-info"><strong>Foxy Assistant</strong><small>Welcome to the preview!</small></div><time>now</time></button>
+    <section class="app-shell hidden" id="appView">
+      <aside class="app-sidebar">
+        <div class="app-brand"><span class="brand-mark">F</span><span>Fox<span class="brand-light">Chat</span></span></div>
+        <div class="profile-chip"><div class="avatar avatar-self">F</div><div><strong id="sideUsername">Preview user</strong><small>Local demo</small></div><span class="online-dot"></span></div>
+        <nav class="main-nav" aria-label="Main navigation">
+          <button class="nav-item active" data-page="chats"><span>▤</span> Messages <b>2</b></button>
+          <button class="nav-item" data-page="contacts"><span>♧</span> Contacts</button>
+          <button class="nav-item" data-page="videoland"><span>▶</span> VideoLand <em>SOON</em></button>
+          <button class="nav-item" data-page="profile"><span>◉</span> My profile</button>
+          <button class="nav-item" data-page="settings"><span>⚙</span> Settings</button>
+        </nav>
         <div class="sidebar-bottom"><span class="status-dot"></span> Preview mode · Not connected</div>
       </aside>
-      <section class="chat-main">
-        <header class="chat-header"><div class="avatar avatar-fox">🦊</div><div><strong>Foxy Assistant</strong><small><span class="online-dot"></span> Demo conversation</small></div><span class="header-spacer"></span><button class="icon-button" id="backButton" type="button" title="Back to sign in">↩</button></header>
-        <div class="messages" id="messages">
-          <div class="date-divider"><span>Today · Preview</span></div>
-          <div class="message-row"><div class="avatar avatar-fox small-avatar">🦊</div><div class="bubble-wrap"><span class="sender">Foxy Assistant</span><div class="bubble">Hey! Welcome to FoxChat. This is a local preview, so you can try the chat layout without creating an account. ✨</div><time>Just now</time></div></div>
-          <div class="message-row own"><div class="bubble-wrap"><div class="bubble">This looks great!</div><time>Just now</time></div></div>
-          <div class="message-row"><div class="avatar avatar-fox small-avatar">🦊</div><div class="bubble-wrap"><span class="sender">Foxy Assistant</span><div class="bubble">Thanks! Messages here stay only in this browser tab. Real messaging will work after the online server is connected.</div><time>Just now</time></div></div>
-        </div>
-        <form class="composer" id="messageForm"><button type="button" class="attach-button" aria-label="Attachments unavailable in preview" title="Attachments are not available in preview">＋</button><input id="messageInput" placeholder="Write a message..." autocomplete="off" aria-label="Message"><button class="send-button" type="submit" aria-label="Send message">➤</button></form>
-        <p class="demo-caption">LOCAL PREVIEW · Messages are not sent to another person</p>
+
+      <section class="workspace">
+        <header class="workspace-header"><div><div class="eyebrow">FOXCHAT WORKSPACE</div><h2 id="pageTitle">Messages</h2></div><div class="workspace-actions"><button class="icon-button" id="newChatButton" title="New conversation">＋</button><button class="icon-button" id="backButton" title="Back to sign in">↩</button></div></header>
+
+        <section class="page-content" id="chatsPage">
+          <div class="chat-layout">
+            <aside class="chat-list-panel">
+              <div class="panel-title"><strong>Your conversations</strong><span>2 chats</span></div>
+              <label class="search-box"><span>⌕</span><input id="chatSearch" placeholder="Search conversations..." aria-label="Search conversations"></label>
+              <button class="conversation selected" data-chat="foxy"><div class="avatar avatar-fox">🦊</div><div class="conversation-info"><strong>Foxy Assistant</strong><small>Welcome to the preview!</small></div><time>now</time></button>
+              <button class="conversation" data-chat="alex"><div class="avatar avatar-blue">A</div><div class="conversation-info"><strong>Alex (sample)</strong><small>Hey! Let's test FoxChat.</small></div><time>12:40</time></button>
+              <div class="list-hint">Sample conversations only</div>
+            </aside>
+            <section class="conversation-view">
+              <header class="chat-header"><div class="avatar avatar-fox" id="activeAvatar">🦊</div><div><strong id="activeName">Foxy Assistant</strong><small><span class="online-dot"></span> Demo conversation</small></div><span class="header-spacer"></span><button class="icon-button" id="chatInfoButton" title="Conversation details">ⓘ</button></header>
+              <div class="messages" id="messages"><div class="date-divider"><span>Today · Preview</span></div>
+                <div class="message-row"><div class="avatar avatar-fox small-avatar">🦊</div><div class="bubble-wrap"><span class="sender">Foxy Assistant</span><div class="bubble">Hey! Welcome to FoxChat. This is a local preview, so you can explore the interface. ✨</div><time>Just now</time></div></div>
+                <div class="message-row own"><div class="bubble-wrap"><div class="bubble">This looks great!</div><time>Just now</time></div></div>
+                <div class="message-row"><div class="avatar avatar-fox small-avatar">🦊</div><div class="bubble-wrap"><span class="sender">Foxy Assistant</span><div class="bubble">Messages stay in this browser preview. Real messaging needs the online server.</div><time>Just now</time></div></div>
+              </div>
+              <form class="composer" id="messageForm"><button type="button" class="attach-button" id="attachButton" title="Unavailable in preview">＋</button><input id="messageInput" placeholder="Write a message..." autocomplete="off" aria-label="Message"><button class="send-button" type="submit">➤</button></form>
+              <p class="demo-caption">LOCAL PREVIEW · Messages are not delivered to anyone</p>
+            </section>
+          </div>
+        </section>
+
+        <section class="page-content hidden" id="contactsPage">
+          <div class="section-intro"><h3>Your people</h3><p>Keep the people you talk to close. Search and explore sample contacts below.</p></div>
+          <label class="search-box contact-search"><span>⌕</span><input id="contactSearch" placeholder="Find a contact..." aria-label="Find a contact"></label>
+          <div class="contact-grid" id="contactGrid">
+            <article class="contact-card" data-name="Alex"><div class="avatar avatar-blue">A</div><div><strong>Alex</strong><small>@alex_sample</small></div><span class="contact-status">Online</span><button class="small-action" data-contact="Alex">Message</button></article>
+            <article class="contact-card" data-name="Foxy Assistant"><div class="avatar avatar-fox">🦊</div><div><strong>Foxy Assistant</strong><small>@foxy_demo</small></div><span class="contact-status">Demo</span><button class="small-action" data-contact="Foxy Assistant">Message</button></article>
+            <article class="contact-card" data-name="Jamie"><div class="avatar avatar-purple">J</div><div><strong>Jamie (sample)</strong><small>@jamie_sample</small></div><span class="contact-status offline">Offline</span><button class="small-action" data-contact="Jamie">Message</button></article>
+          </div>
+          <p class="demo-caption left-caption">These are fictional preview contacts, not real FoxID users.</p>
+        </section>
+
+        <section class="page-content hidden" id="videolandPage">
+          <div class="feature-page"><div class="feature-art">▶</div><div class="eyebrow">FOX ECOSYSTEM CONNECTION</div><h3>VideoLand sign-in</h3><p>Use a connected VideoLand account to access FoxChat when the integration is ready.</p><span class="coming-soon">COMING SOON</span><p class="muted-small">VideoLand authentication is not connected yet. No account data is requested or shared in this preview.</p></div>
+        </section>
+
+        <section class="page-content hidden" id="profilePage">
+          <div class="settings-card profile-settings"><div class="profile-banner"></div><div class="profile-main"><div class="avatar avatar-self profile-avatar">F</div><div><h3 id="profileName">Preview user</h3><p id="profileHandle">@preview_user</p></div></div>
+            <div class="profile-fields"><label>Display name<input id="displayName" value="Preview user" maxlength="32"></label><label>FoxID username<input value="@preview_user" disabled></label><label>About me<textarea id="aboutMe" rows="3" maxlength="120" placeholder="A little about you...">Exploring FoxChat preview.</textarea></label><button class="primary-button compact" id="saveProfile">Save preview profile</button><p class="muted-small" id="profileNotice">Changes stay in this page only.</p></div>
+          </div>
+        </section>
+
+        <section class="page-content hidden" id="settingsPage">
+          <div class="section-intro"><h3>Settings</h3><p>Adjust how FoxChat looks and feels in this local preview.</p></div>
+          <div class="settings-card settings-list">
+            <div class="setting-row"><div><strong>Appearance</strong><small>Choose the interface theme</small></div><select id="themeSelect"><option value="dark">Dark (default)</option><option value="midnight">Midnight blue</option></select></div>
+            <div class="setting-row"><div><strong>Message previews</strong><small>Show message text in notifications</small></div><label class="switch"><input type="checkbox" id="messagePreviews" checked><span></span></label></div>
+            <div class="setting-row"><div><strong>Sound effects</strong><small>Play a sound for new messages</small></div><label class="switch"><input type="checkbox" id="soundEffects"><span></span></label></div>
+            <div class="setting-row"><div><strong>Language</strong><small>Interface language</small></div><select id="settingsLanguage"><option>English</option><option>Persian (coming soon)</option></select></div>
+            <div class="setting-row"><div><strong>Account & privacy</strong><small>FoxID and privacy controls</small></div><span class="coming-soon small-soon">PLANNED</span></div>
+          </div>
+          <button class="logout-button" id="logoutButton">← Return to sign in preview</button>
+        </section>
+        <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
       </section>
     </section>
   </main>
-
   <footer class="footer"><span>© 2026 FoxChat Project</span><span>Built for the Fox ecosystem</span></footer>
-</body>
-</html>
+</body></html>
