@@ -119,7 +119,7 @@ async function renderStories(){
    let media='';
    if(item.media_id){try{const src=await foxMediaUrl(item.media_id);media=item.media_type==='video'?'<video class="media-preview" controls playsinline src="'+src+'"></video>':'<img class="media-preview" alt="استوری" src="'+src+'">';}catch(e){}}
    else if(item.media_url){media='<a href="'+safe(item.media_url)+'" target="_blank" rel="noopener">مشاهده رسانه</a>';}
-   return '<div class="chatrow"><div class="avatar">⭕</div><div><b>'+safe(item.username)+'</b><br>'+safe(item.caption)+'<br>'+media+'<br><small>تا '+new Date(item.expires_at).toLocaleString()+'</small><br><button class="secondary" onclick="submitFoxReport(\\'story\\','+item.id+')">گزارش استوری</button></div></div>';
+   return '<div class="chatrow"><div class="avatar">⭕</div><div><b>'+safe(item.username)+'</b><br>'+safe(item.caption)+'<br>'+media+'<br><small>تا '+new Date(item.expires_at).toLocaleString()+'</small><br><button class="secondary" onclick="submitFoxReport(\'story\','+item.id+')">گزارش استوری</button></div></div>';
   }));
   document.getElementById('storyList').innerHTML=cards.join('')||'<p class="sub">هنوز استوری‌ای منتشر نشده.</p>';
  }catch(e){document.getElementById('storyList').innerHTML='<p class="status error">'+safe(e.message)+'</p>';}
@@ -142,7 +142,7 @@ async function renderReels(){
    let media='';
    if(item.media_id){try{const src=await foxMediaUrl(item.media_id);media='<video class="media-preview" controls playsinline preload="metadata" src="'+src+'"></video>';}catch(e){}}
    else if(item.video_url){media='<a href="'+safe(item.video_url)+'" target="_blank" rel="noopener">مشاهده ویدئو</a>';}
-   return '<div class="chatrow"><div class="avatar">🎬</div><div><b>'+safe(item.username)+'</b><br>'+safe(item.caption)+'<br>'+media+'<br><button class="secondary" onclick="submitFoxReport(\\'reel\\','+item.id+')">گزارش ریل</button></div></div>';
+   return '<div class="chatrow"><div class="avatar">🎬</div><div><b>'+safe(item.username)+'</b><br>'+safe(item.caption)+'<br>'+media+'<br><button class="secondary" onclick="submitFoxReport(\'reel\','+item.id+')">گزارش ریل</button></div></div>';
   }));
   document.getElementById('reelList').innerHTML=cards.join('')||'<p class="sub">هنوز ریلزی منتشر نشده.</p>';
  }catch(e){document.getElementById('reelList').innerHTML='<p class="status error">'+safe(e.message)+'</p>';}
