@@ -296,7 +296,7 @@ async function loadMessages(){
     let attachment='';
     if(m.media_id){try{const u=await foxMediaUrl(m.media_id);if(m.media_type==='audio')attachment='<audio controls class="media-preview" src="'+u+'"></audio>';else if(m.media_type==='video')attachment='<video controls playsinline class="media-preview" src="'+u+'"></video>';else attachment='<img class="media-preview" src="'+u+'" alt="تصویر پیام">';}catch(e){attachment='<small>پیوست در دسترس نیست</small>';}}
     const controls=m.is_mine?'<div class="media-tools">'+(m.media_type==='text'?'<button class="secondary" onclick="editFoxMessage('+m.id+')">ویرایش</button>':'')+'<button class="secondary" onclick="deleteFoxMessage('+m.id+')">حذف</button></div>':'';
-    return '<div class="chatrow"><div><b>'+safe(m.sender)+'</b><br><span>'+safe(m.body)+'</span>'+attachment+'<br><small>'+new Date(m.created_at).toLocaleString()+(m.edited_at?' · ویرایش‌شده':'')+'</small>'+controls+'</div></div>';
+    return '<div class="chatrow"><div><button class="back" onclick="viewFoxProfile(\''+safe(m.sender)+'\')">'+safe(m.sender)+'</button><br><span>'+safe(m.body)+'</span>'+attachment+'<br><small>'+new Date(m.created_at).toLocaleString()+(m.edited_at?' · ویرایش‌شده':'')+'</small>'+controls+'</div></div>';
    }));
    el.innerHTML=rendered.join('')||'<p class="sub">اولین پیام را بفرست!</p>';
    el.dataset.signature=signature;
