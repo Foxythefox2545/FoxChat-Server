@@ -26,9 +26,7 @@ def login(payload: Credentials, db: Session = Depends(get_db)):
     account = db.scalar(select(Account).where(Account.username == payload.username.strip()))
     if account is None or not verify_password(payload.password, account.password_hash):
         raise HTTPException(status_code=401, detail='Invalid username or password.')
-    token = create_access_token(account.id)
-    from .config import TOKEN_MINUTES
-    return TokenView(access_token=token, expires_in=TOKEN_MINUTES * 60)
+    from .config import TOKEN_MINUTES\n    lifetime = 30 * 24 * 60 if payload.remember_me else TOKEN_MINUTES\n    token = create_access_token(account.id, lifetime)\n    return TokenView(access_token=token, expires_in=lifetime * 60)
 
 @router.get('/me', response_model=AccountView)
 def me(authorization: str | None = Header(default=None), db: Session = Depends(get_db)):
