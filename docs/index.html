@@ -1,145 +1,51 @@
 <!doctype html>
-<html lang="en">
+<html lang="fa" dir="rtl">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#07131f"><meta name="description" content="FoxChat — conversations across the Fox ecosystem.">
-  <title>FoxChat — Your conversations, connected</title>
-  <link rel="stylesheet" href="./styles.css"><script src="./app.js" defer></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071522"><title>FoxChat — Demo</title>
+<style>
+:root{--bg:#071522;--panel:#0d2030;--panel2:#112a3e;--cyan:#22c7e9;--blue:#278cff;--text:#edf8ff;--muted:#91a9b9;--line:#1d3a50}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0,#12334a 0,transparent 35%),var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif;min-height:100vh}
+button,input{font:inherit}button{cursor:pointer}.wrap{max-width:1080px;margin:auto;padding:20px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}.brand{display:flex;align-items:center;gap:11px;font-size:23px;font-weight:800;letter-spacing:.3px}.logo{width:44px;height:44px;border-radius:15px;background:linear-gradient(135deg,var(--cyan),var(--blue));display:grid;place-items:center;color:#041522;font-size:25px}.tag{color:var(--muted);font-size:12px;border:1px solid var(--line);padding:7px 10px;border-radius:20px}
+main{display:grid;grid-template-columns:1.05fr .95fr;gap:22px;align-items:stretch}.hero,.login{background:linear-gradient(160deg,rgba(17,42,62,.96),rgba(9,27,42,.96));border:1px solid var(--line);border-radius:26px;padding:28px;box-shadow:0 20px 60px #0003}.hero{display:flex;flex-direction:column;justify-content:space-between;min-height:520px}.eyebrow{color:var(--cyan);font-size:13px;font-weight:bold}.hero h1{font-size:clamp(34px,6vw,58px);line-height:1.25;margin:14px 0}.hero h1 span{color:var(--cyan)}.desc{color:var(--muted);line-height:2;max-width:460px}.features{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:24px}.feature{background:#ffffff08;border:1px solid var(--line);border-radius:15px;padding:13px;color:#d9edf7;font-size:13px}.feature b{display:block;font-size:19px;margin-bottom:5px}.login h2{margin:0 0 8px;font-size:25px}.sub{color:var(--muted);font-size:13px;line-height:1.8;margin:0 0 22px}.provider{width:100%;display:flex;align-items:center;gap:13px;text-align:right;padding:15px;border-radius:16px;border:1px solid var(--line);background:#10283b;color:var(--text);margin:11px 0;transition:.2s}.provider:hover{border-color:var(--cyan);transform:translateY(-1px)}.picon{width:43px;height:43px;border-radius:13px;display:grid;place-items:center;font-size:21px;font-weight:bold;background:#153b52;color:var(--cyan)}.provider strong{display:block}.provider small{color:var(--muted);display:block;margin-top:5px}.or{text-align:center;color:var(--muted);font-size:12px;margin:17px 0}.input{width:100%;background:#071a29;border:1px solid var(--line);color:white;padding:14px;border-radius:13px;outline:none;margin:7px 0}.input:focus{border-color:var(--cyan)}.primary{width:100%;border:0;border-radius:14px;padding:14px;color:#031522;font-weight:800;background:linear-gradient(90deg,var(--cyan),#55aaff);margin-top:9px}.note{font-size:11px;line-height:1.8;color:var(--muted);margin-top:17px}.screen{display:none}.screen.active{display:block}.app{display:grid;grid-template-columns:230px 1fr;min-height:540px;overflow:hidden;border:1px solid var(--line);border-radius:24px;background:var(--panel)}.side{padding:18px;border-left:1px solid var(--line);background:#0a1c2a}.navbtn{width:100%;text-align:right;background:transparent;border:0;color:var(--muted);padding:12px;border-radius:12px;margin:3px 0}.navbtn.active,.navbtn:hover{background:#12344a;color:var(--cyan)}.content{padding:22px}.content h2{margin-top:0}.storyrow{display:flex;gap:12px;overflow:auto;padding:10px 0 18px}.story{min-width:65px;text-align:center;font-size:11px;color:var(--muted)}.ring{width:56px;height:56px;border-radius:50%;padding:3px;background:linear-gradient(135deg,var(--cyan),var(--blue));margin:0 auto 6px}.ring span{display:grid;place-items:center;background:#17354a;width:100%;height:100%;border-radius:50%;font-size:22px}.chatrow{display:flex;align-items:center;gap:12px;padding:14px 4px;border-bottom:1px solid var(--line)}.avatar{width:43px;height:43px;border-radius:50%;background:#17435b;display:grid;place-items:center}.chatrow small{color:var(--muted)}.pill{margin-right:auto;color:#041522;background:var(--cyan);border-radius:20px;padding:3px 8px;font-size:11px}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#dffaff;color:#052033;padding:12px 18px;border-radius:13px;display:none;box-shadow:0 8px 30px #0005;z-index:5;max-width:90%;text-align:center}.back{background:none;border:0;color:var(--cyan);padding:8px 0}.foot{text-align:center;color:#668194;font-size:11px;margin:20px}
+@media(max-width:760px){.wrap{padding:13px}.top{margin-bottom:15px}.tag{font-size:10px}.brand{font-size:20px}.hero{min-height:0;padding:22px}.hero h1{font-size:36px}.desc{font-size:13px}.features{margin-top:16px}.login{padding:22px}main{grid-template-columns:1fr;gap:13px}.app{grid-template-columns:1fr}.side{border-left:0;border-bottom:1px solid var(--line);display:flex;gap:5px;overflow:auto;padding:9px}.side .brandmini{display:none}.navbtn{white-space:nowrap;width:auto;margin:0;padding:10px}.content{padding:16px}.hero{order:1}.login{order:2}}
+</style>
 </head>
 <body>
-  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
-  <header class="topbar">
-    <a class="brand" href="#" aria-label="FoxChat home"><span class="brand-mark">F</span><span>Fox<span class="brand-light">Chat</span></span></a>
-    <div class="top-actions"><span class="preview-pill"><i></i> WEB PREVIEW</span><button class="text-button" id="languageButton" type="button">EN</button></div>
-  </header>
-  <main>
-    <section class="auth-layout" id="authView">
-      <div class="intro">
-        <div class="eyebrow"><span class="spark"></span> A new way to stay connected</div>
-        <h1>Your people.<br><span>Your conversations.</span></h1>
-        <p class="intro-copy">A home for the conversations that matter. Simple, clear, and built around your FoxID.</p>
-        <div class="feature-list">
-          <div class="feature"><span class="feature-icon">✦</span><div><strong>One FoxID</strong><small>Your identity across Fox services.</small></div></div>
-          <div class="feature"><span class="feature-icon">◈</span><div><strong>Private by design</strong><small>Your account stays yours.</small></div></div>
-          <div class="feature"><span class="feature-icon">↗</span><div><strong>Made to connect</strong><small>Chat with people wherever they are.</small></div></div>
-        </div><div class="intro-foot"><span class="status-dot"></span> FoxChat is in early beta development</div>
-      </div>
-      <section class="auth-card" aria-label="FoxChat account">
-        <div class="card-heading"><div class="mini-mark">F</div><div><h2 id="formTitle">Welcome back</h2><p id="formSubtitle">Sign in to continue to FoxChat.</p></div></div>
-        <div class="tabs" role="tablist"><button class="tab active" id="loginTab" type="button">Sign in</button><button class="tab" id="signupTab" type="button">Create account</button></div>
-        <form id="authForm">
-          <label for="username">FoxID username</label><div class="input-wrap"><span class="input-icon">@</span><input id="username" autocomplete="username" placeholder="Your username" minlength="3" maxlength="32" required></div>
-          <label for="password">Password</label><div class="input-wrap"><span class="input-icon">⌑</span><input id="password" type="password" autocomplete="current-password" placeholder="Your password" minlength="8" required><button class="show-password" id="togglePassword" type="button">Show</button></div>
-          <p class="form-note" id="formNote">Use your FoxID to sign in.</p><button class="primary-button" type="submit"><span id="submitText">Continue</span><span>→</span></button>
-        </form>
-        <div class="or-divider"><span></span> OR <span></span></div>
-        <button class="provider-button" id="videoLandButton" type="button"><span class="provider-icon">▶</span> Continue with VideoLand <small>SOON</small></button>
-        <p class="legal-note">This preview does not create or access real accounts. Never enter a real password here.</p>
-        <div class="notice" id="authNotice" role="status" hidden></div>
-        <button class="preview-launch" id="previewLaunch" type="button" aria-controls="appView" aria-expanded="false" onclick="document.getElementById('authView').classList.add('hidden');document.getElementById('appView').classList.remove('hidden');this.setAttribute('aria-expanded','true');">Explore FoxChat preview →</button>
-      </section>
-    </section>
-
-    <section class="app-shell hidden" id="appView">
-      <aside class="app-sidebar">
-        <div class="app-brand"><span class="brand-mark">F</span><span>Fox<span class="brand-light">Chat</span></span></div>
-        <div class="profile-chip"><div class="avatar avatar-self">F</div><div><strong id="sideUsername">Preview user</strong><small>Local demo</small></div><span class="online-dot"></span></div>
-        <nav class="main-nav" aria-label="Main navigation">
-          <button class="nav-item active" data-page="chats"><span>▤</span> Messages <b>2</b></button>
-          <button class="nav-item" data-page="stories"><span>◉</span> Stories</button>
-          <button class="nav-item" data-page="reels"><span>▷</span> Reels</button>
-          <button class="nav-item" data-page="contacts"><span>♧</span> Contacts</button>
-          <button class="nav-item" data-page="videoland"><span>▶</span> VideoLand <em>SOON</em></button>
-          <button class="nav-item" data-page="profile"><span>◉</span> My profile</button>
-          <button class="nav-item" data-page="settings"><span>⚙</span> Settings</button>
-        </nav>
-        <div class="sidebar-bottom"><span class="status-dot"></span> Preview mode · Not connected</div>
-      </aside>
-
-      <section class="workspace">
-        <header class="workspace-header"><div><div class="eyebrow">FOXCHAT WORKSPACE</div><h2 id="pageTitle">Messages</h2></div><div class="workspace-actions"><button class="icon-button" id="newChatButton" title="New conversation">＋</button><button class="icon-button" id="backButton" title="Back to sign in">↩</button></div></header>
-
-        <section class="page-content" id="chatsPage">
-          <div class="chat-layout">
-            <aside class="chat-list-panel">
-              <div class="panel-title"><strong>Your conversations</strong><span>2 chats</span></div>
-              <label class="search-box"><span>⌕</span><input id="chatSearch" placeholder="Search conversations..." aria-label="Search conversations"></label>
-              <button class="conversation selected" data-chat="foxy"><div class="avatar avatar-fox">🦊</div><div class="conversation-info"><strong>Foxy Assistant</strong><small>Welcome to the preview!</small></div><time>now</time></button>
-              <button class="conversation" data-chat="alex"><div class="avatar avatar-blue">A</div><div class="conversation-info"><strong>Alex (sample)</strong><small>Hey! Let's test FoxChat.</small></div><time>12:40</time></button>
-              <div class="list-hint">Sample conversations only</div>
-            </aside>
-            <section class="conversation-view">
-              <header class="chat-header"><div class="avatar avatar-fox" id="activeAvatar">🦊</div><div><strong id="activeName">Foxy Assistant</strong><small><span class="online-dot"></span> Demo conversation</small></div><span class="header-spacer"></span><button class="icon-button" id="chatInfoButton" title="Conversation details">ⓘ</button></header>
-              <div class="messages" id="messages"><div class="date-divider"><span>Today · Preview</span></div>
-                <div class="message-row"><div class="avatar avatar-fox small-avatar">🦊</div><div class="bubble-wrap"><span class="sender">Foxy Assistant</span><div class="bubble">Hey! Welcome to FoxChat. This is a local preview, so you can explore the interface. ✨</div><time>Just now</time></div></div>
-                <div class="message-row own"><div class="bubble-wrap"><div class="bubble">This looks great!</div><time>Just now</time></div></div>
-                <div class="message-row"><div class="avatar avatar-fox small-avatar">🦊</div><div class="bubble-wrap"><span class="sender">Foxy Assistant</span><div class="bubble">Messages stay in this browser preview. Real messaging needs the online server.</div><time>Just now</time></div></div>
-              </div>
-              <form class="composer" id="messageForm"><button type="button" class="attach-button" id="attachButton" title="Unavailable in preview">＋</button><input id="messageInput" placeholder="Write a message..." autocomplete="off" aria-label="Message"><button class="send-button" type="submit">➤</button></form>
-              <p class="demo-caption">LOCAL PREVIEW · Messages are not delivered to anyone</p>
-            </section>
-          </div>
-        </section>
-
-
-        <section class="page-content hidden" id="storiesPage">
-          <div class="section-intro"><h3>Stories</h3><p>Little moments from your FoxChat circle. Demo stories are visible only in this browser.</p></div>
-          <form class="story-create" id="storyForm"><input id="storyText" maxlength="100" placeholder="Share a short moment..." aria-label="Story text" required><button class="primary-button compact" type="submit">＋ Add story</button></form>
-          <div class="story-strip" id="storyStrip">
-            <button class="story-card story-own" data-story="Your story"><span class="story-ring"><span class="story-avatar">＋</span></span><strong>Your story</strong><small>Create a text story</small></button>
-            <button class="story-card story-sky" data-story="Alex: Just enjoying the day ✨"><span class="story-ring"><span class="story-avatar">A</span></span><strong>Alex</strong><small>2h ago</small></button>
-            <button class="story-card story-violet" data-story="Jamie: New game night! 🎮"><span class="story-ring"><span class="story-avatar">J</span></span><strong>Jamie</strong><small>5h ago</small></button>
-            <button class="story-card story-fox" data-story="Foxy: Hello from the Fox universe 🦊"><span class="story-ring"><span class="story-avatar">🦊</span></span><strong>Foxy</strong><small>8h ago</small></button>
-          </div>
-          <div class="story-viewer hidden" id="storyViewer"><button class="story-close" id="closeStory" type="button" aria-label="Close story">×</button><span class="story-viewer-label">FOXCHAT STORY · PREVIEW</span><p id="storyViewerText"></p><small>Sample content · Stories are not published online</small></div>
-          <p class="demo-caption left-caption">Story expiry and sharing are visual concepts only; no online upload or 24-hour timer is active yet.</p>
-        </section>
-
-        <section class="page-content hidden" id="reelsPage">
-          <div class="section-intro reels-heading"><div><h3>Reels</h3><p>Short videos, creative clips and moments from the Fox community.</p></div><span class="coming-soon">VIDEO UPLOAD · PLANNED</span></div>
-          <div class="reels-grid">
-            <article class="reel-card"><div class="reel-video reel-one"><span class="reel-play">▶</span><span class="reel-tag">FOX GAMING</span><span class="reel-caption">A new adventure begins 🦊</span></div><div class="reel-meta"><strong>Foxy Creator</strong><small>@foxy_demo · Sample reel</small><div class="reel-actions"><button data-reel-like type="button">♡ <span>24</span></button><button data-reel-save type="button">▱ Save</button></div></div></article>
-            <article class="reel-card"><div class="reel-video reel-two"><span class="reel-play">▶</span><span class="reel-tag">GAME MOMENTS</span><span class="reel-caption">Level complete! ✨</span></div><div class="reel-meta"><strong>Alex</strong><small>@alex_sample · Sample reel</small><div class="reel-actions"><button data-reel-like type="button">♡ <span>18</span></button><button data-reel-save type="button">▱ Save</button></div></div></article>
-            <article class="reel-card"><div class="reel-video reel-three"><span class="reel-play">▶</span><span class="reel-tag">CREATIVE</span><span class="reel-caption">Color your world 💫</span></div><div class="reel-meta"><strong>Jamie</strong><small>@jamie_sample · Sample reel</small><div class="reel-actions"><button data-reel-like type="button">♡ <span>31</span></button><button data-reel-save type="button">▱ Save</button></div></div></article>
-          </div>
-          <p class="demo-caption left-caption">These are animated-style placeholders, not actual uploaded videos. Real video hosting and playback need a media backend.</p>
-        </section>
-
-        <section class="page-content hidden" id="contactsPage">
-          <div class="section-intro"><h3>Your people</h3><p>Keep the people you talk to close. Search and explore sample contacts below.</p></div>
-          <label class="search-box contact-search"><span>⌕</span><input id="contactSearch" placeholder="Find a contact..." aria-label="Find a contact"></label>
-          <div class="contact-grid" id="contactGrid">
-            <article class="contact-card" data-name="Alex"><div class="avatar avatar-blue">A</div><div><strong>Alex</strong><small>@alex_sample</small></div><span class="contact-status">Online</span><button class="small-action" data-contact="Alex">Message</button></article>
-            <article class="contact-card" data-name="Foxy Assistant"><div class="avatar avatar-fox">🦊</div><div><strong>Foxy Assistant</strong><small>@foxy_demo</small></div><span class="contact-status">Demo</span><button class="small-action" data-contact="Foxy Assistant">Message</button></article>
-            <article class="contact-card" data-name="Jamie"><div class="avatar avatar-purple">J</div><div><strong>Jamie (sample)</strong><small>@jamie_sample</small></div><span class="contact-status offline">Offline</span><button class="small-action" data-contact="Jamie">Message</button></article>
-          </div>
-          <p class="demo-caption left-caption">These are fictional preview contacts, not real FoxID users.</p>
-        </section>
-
-        <section class="page-content hidden" id="videolandPage">
-          <div class="feature-page"><div class="feature-art">▶</div><div class="eyebrow">FOX ECOSYSTEM CONNECTION</div><h3>VideoLand sign-in</h3><p>Use a connected VideoLand account to access FoxChat when the integration is ready.</p><span class="coming-soon">COMING SOON</span><p class="muted-small">VideoLand authentication is not connected yet. No account data is requested or shared in this preview.</p></div>
-        </section>
-
-        <section class="page-content hidden" id="profilePage">
-          <div class="settings-card profile-settings"><div class="profile-banner"></div><div class="profile-main"><div class="avatar avatar-self profile-avatar">F</div><div><h3 id="profileName">Preview user</h3><p id="profileHandle">@preview_user</p></div></div>
-            <div class="profile-fields"><label>Display name<input id="displayName" value="Preview user" maxlength="32"></label><label>FoxID username<input value="@preview_user" disabled></label><label>About me<textarea id="aboutMe" rows="3" maxlength="120" placeholder="A little about you...">Exploring FoxChat preview.</textarea></label><button class="primary-button compact" id="saveProfile">Save preview profile</button><p class="muted-small" id="profileNotice">Changes stay in this page only.</p></div>
-          </div>
-        </section>
-
-        <section class="page-content hidden" id="settingsPage">
-          <div class="section-intro"><h3>Settings</h3><p>Adjust how FoxChat looks and feels in this local preview.</p></div>
-          <div class="settings-card settings-list">
-            <div class="setting-row"><div><strong>Appearance</strong><small>Choose the interface theme</small></div><select id="themeSelect"><option value="dark">Dark (default)</option><option value="midnight">Midnight blue</option></select></div>
-            <div class="setting-row"><div><strong>Message previews</strong><small>Show message text in notifications</small></div><label class="switch"><input type="checkbox" id="messagePreviews" checked><span></span></label></div>
-            <div class="setting-row"><div><strong>Sound effects</strong><small>Play a sound for new messages</small></div><label class="switch"><input type="checkbox" id="soundEffects"><span></span></label></div>
-            <div class="setting-row"><div><strong>Language</strong><small>Interface language</small></div><select id="settingsLanguage"><option>English</option><option>Persian (coming soon)</option></select></div>
-            <div class="setting-row"><div><strong>Account & privacy</strong><small>FoxID and privacy controls</small></div><span class="coming-soon small-soon">PLANNED</span></div>
-          </div>
-          <button class="logout-button" id="logoutButton">← Return to sign in preview</button>
-        </section>
-        <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-      </section>
-    </section>
-  </main>
-  <footer class="footer"><span>© 2026 FoxChat Project</span><span>Built for the Fox ecosystem</span></footer>
+<div class="wrap">
+<header class="top"><div class="brand"><div class="logo">狐</div><span>FoxChat</span></div><div class="tag">نسخه نمایشی · Demo 0.1</div></header>
+<main id="loginScreen">
+<section class="hero"><div><div class="eyebrow">ارتباطات، به سبک Fox</div><h1>همه‌چیز برای<br><span>باهم بودن.</span></h1><p class="desc">پیام بده، ویس بفرست، تماس بگیر و لحظه‌هایت را با دوستانت به اشتراک بگذار. FoxChat خانه‌ی ارتباطات توست.</p></div><div class="features"><div class="feature"><b>💬</b>چت و پیام‌رسانی</div><div class="feature"><b>🎙️</b>ویس و تماس</div><div class="feature"><b>⏳</b>استوری ۲۴ ساعته</div><div class="feature"><b>🎬</b>ویدئوهای کوتاه</div></div></section>
+<section class="login"><div class="eyebrow">خوش آمدی</div><h2>ورود به FoxChat</h2><p class="sub">برای ادامه یکی از روش‌های ورود را انتخاب کن.</p>
+<button class="provider" onclick="choose('FoxID')"><span class="picon">🦊</span><span><strong>ورود با FoxID</strong><small>حساب کاربری اکوسیستم Fox</small></span></button>
+<button class="provider" onclick="choose('VideoLand')"><span class="picon">▶</span><span><strong>ورود با اکانت ویدیولند</strong><small>استفاده از حساب موجود VideoLand</small></span></button>
+<div class="or">یا برای دیدن ظاهر برنامه، دمو را امتحان کن</div>
+<input class="input" id="demoName" placeholder="نام نمایشی (مثلاً Foxy)" maxlength="24">
+<button class="primary" onclick="demoLogin()">ورود به دموی نمایشی</button>
+<p class="note">توجه: دکمه‌های FoxID و ویدیولند در این نسخه فقط جریان ورود را نمایش می‌دهند. اتصال واقعی به سرویس‌های احراز هویت پس از دریافت API و مجوزهای هر دو پروژه انجام می‌شود. برای تست، رمز عبور واقعی وارد نکن.</p></section>
+</main>
+<section id="appScreen" class="screen">
+<div class="app"><aside class="side"><div class="brand brandmini" style="font-size:18px;margin:5px 0 18px"><div class="logo" style="width:34px;height:34px;font-size:18px">狐</div>FoxChat</div>
+<button class="navbtn active" onclick="showTab('چت‌ها',this)">💬 چت‌ها</button><button class="navbtn" onclick="showTab('استوری‌ها',this)">⭕ استوری‌ها</button><button class="navbtn" onclick="showTab('ویدئوهای کوتاه',this)">🎬 ویدئوها</button><button class="navbtn" onclick="showTab('تماس‌ها',this)">📞 تماس‌ها</button><button class="navbtn" onclick="showTab('پروفایل',this)">👤 پروفایل</button><button class="navbtn" onclick="logout()">↩ خروج</button></aside>
+<div class="content"><div class="eyebrow">سلام <span id="helloName">Foxy</span> 👋</div><h2 id="tabTitle">چت‌ها</h2><div id="tabBody">
+<div class="storyrow"><div class="story"><div class="ring"><span>＋</span></div>استوری من</div><div class="story"><div class="ring"><span>🦊</span></div>آرین</div><div class="story"><div class="ring"><span>🐼</span></div>سارا</div><div class="story"><div class="ring"><span>🐸</span></div>امیر</div></div>
+<div class="chatrow"><div class="avatar">🦊</div><div><b>Foxy Friend</b><br><small>سلام! به FoxChat خوش اومدی.</small></div><span class="pill">Demo</span></div>
+<div class="chatrow"><div class="avatar">🐼</div><div><b>Sarah</b><br><small>🎙️ پیام صوتی</small></div></div>
+<div class="chatrow"><div class="avatar">🐸</div><div><b>Amir</b><br><small>یک ویدئو فرستاد</small></div></div>
+</div></div></div></section>
+<div class="foot">FoxChat · Connect Everything · Prototype only</div></div>
+<div class="toast" id="toast"></div>
+<script>
+function toast(t){let x=document.getElementById('toast');x.textContent=t;x.style.display='block';clearTimeout(window.tt);window.tt=setTimeout(()=>x.style.display='none',3000)}
+function choose(p){toast('ورود با '+(p==='FoxID'?'FoxID':'ویدیولند')+' انتخاب شد؛ اتصال واقعی هنوز پیکربندی نشده است.')}
+function demoLogin(){let n=document.getElementById('demoName').value.trim()||'Foxy';document.getElementById('helloName').textContent=n;document.getElementById('loginScreen').style.display='none';document.getElementById('appScreen').classList.add('active')}
+function logout(){document.getElementById('appScreen').classList.remove('active');document.getElementById('loginScreen').style.display='grid'}
+function showTab(t,b){document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById('tabTitle').textContent=t;let body=document.getElementById('tabBody');let content={
+'چت‌ها':'<div class="storyrow"><div class="story"><div class="ring"><span>＋</span></div>استوری من</div><div class="story"><div class="ring"><span>🦊</span></div>آرین</div><div class="story"><div class="ring"><span>🐼</span></div>سارا</div></div><div class="chatrow"><div class="avatar">🦊</div><div><b>Foxy Friend</b><br><small>سلام! به FoxChat خوش اومدی.</small></div></div><div class="chatrow"><div class="avatar">🐼</div><div><b>Sarah</b><br><small>🎙️ پیام صوتی</small></div></div>',
+'استوری‌ها':'<div class="feature"><b>⭕ استوری ۲۴ ساعته</b>اینجا عکس‌ها و ویدئوهای دوستانت نمایش داده می‌شوند. در نسخه واقعی، استوری‌ها پس از ۲۴ ساعت منقضی می‌شوند.</div>',
+'ویدئوهای کوتاه':'<div class="feature"><b>🎬 Fox Reels</b>جایگاه ویدئوهای کوتاه عمودی، لایک و دیدگاه‌ها.</div>',
+'تماس‌ها':'<div class="feature"><b>📞 تماس صوتی و تصویری</b>رابط تماس اینجا قرار می‌گیرد. تماس واقعی به سرور سیگنالینگ و WebRTC نیاز دارد.</div>',
+'پروفایل':'<div class="feature"><b>👤 '+document.getElementById('helloName').textContent+'</b><br>پروفایل نمایشی FoxChat<br><small>اتصال حساب FoxID یا VideoLand هنوز فعال نیست.</small></div>'
+};body.innerHTML=content[t]||''}
+</script>
 </body></html>
