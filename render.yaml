@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: foxid-api
+    runtime: python
+    plan: free
+    region: frankfurt
+    rootDir: FoxID
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: FOXID_SECRET
+        generateValue: true
+      - key: FOXID_DATABASE_URL
+        fromDatabase:
+          name: foxchat-identity-db
+          property: connectionString
+      - key: FOXID_TOKEN_ISSUER
+        value: https://foxid-api.onrender.com
+      - key: FOXID_TOKEN_AUDIENCE
+        value: foxid-api
+      - key: FOXID_ALLOWED_ORIGINS
+        value: https://foxythefox2545.github.io
+
+databases:
+  - name: foxchat-identity-db
+    databaseName: foxchat_identity
+    user: foxchat_identity_user
+    plan: free
+    region: frankfurt
