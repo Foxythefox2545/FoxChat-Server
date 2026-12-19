@@ -1,21 +1,28 @@
-"""Authenticated chat, story and short-video API for FoxChat."""
+"""Authenticated chat, media upload and WebRTC signalling for FoxChat."""
 import os
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 import httpx
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, UploadFile
+from fastapi.responses import Response
 from pydantic import BaseModel, Field, HttpUrl
-from sqlalchemy import select, or_
+from sqlalchemy import LargeBinary, String, Text, DateTime, ForeignKey, Integer, select, and_
 from sqlalchemy.orm import Session, Mapped, mapped_column
 
 from .database import Base, get_db
 from .models import User, Conversation, ConversationMember, Message, utc_now
 
 router = APIRouter(prefix="/api", tags=["FoxChat"])
-
 FOXID_ME_URL = os.getenv("FOXID_ME_URL", "https://foxid-api.onrender.com/api/v1/accounts/me")
-
+MAX_VIDEO_BYTES = 20 * 1024 * 1024
+MAX_AUDIO_BYTES = 8 * 1024 * 1024
+MAX_IMAGE_BYTES = 8 * 1024 * 1024
+ALLOWED_TYPES = {
+    "video/mp4", "video/webm", "video/quicktime",
+    "audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav", "audio/x-wav",
+    "image/jpeg", "image/png", "image/webp",
+}
 
 class Story(Base):
     __tablename__ = "stories"
@@ -27,7 +34,6 @@ class Story(Base):
     created_at: Mapped[datetime] = mapped_column(default=utc_now)
     expires_at: Mapped[datetime] = mapped_column(index=True)
 
-
 class Reel(Base):
     __tablename__ = "reels"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -36,25 +42,64 @@ class Reel(Base):
     video_url: Mapped[str]
     created_at: Mapped[datetime] = mapped_column(default=utc_now)
 
+class MediaAsset(Base):
+    __tablename__ = "media_assets"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    filename: Mapped[str] = mapped_column(String(180))
+    content_type: Mapped[str] = mapped_column(String(100))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+
+class MessageMedia(Base):
+    __tablename__ = "message_media"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    message_id: Mapped[int] = mapped_column(ForeignKey("messages.id", ondelete="CASCADE"), index=True)
+    media_id: Mapped[int] = mapped_column(ForeignKey("media_assets.id", ondelete="CASCADE"), unique=True)
+    kind: Mapped[str] = mapped_column(String(16))
+
+class CallSession(Base):
+    __tablename__ = "call_sessions"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    conversation_id: Mapped[int] = mapped_column(ForeignKey("conversations.id", ondelete="CASCADE"), index=True)
+    caller_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    callee_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    call_type: Mapped[str] = mapped_column(String(12))
+    status: Mapped[str] = mapped_column(String(16), default="ringing", index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    ended_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+
+class CallSignal(Base):
+    __tablename__ = "call_signals"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    call_id: Mapped[int] = mapped_column(ForeignKey("call_sessions.id", ondelete="CASCADE"), index=True)
+    sender_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    signal_type: Mapped[str] = mapped_column(String(24))
+    payload: Mapped[str] = mapped_column(Text, default="")
 
 class MessageInput(BaseModel):
     body: str = Field(min_length=1, max_length=4000)
 
-
 class ConversationInput(BaseModel):
     username: str = Field(min_length=3, max_length=32)
-
 
 class StoryInput(BaseModel):
     caption: str = Field(default="", max_length=500)
     media_url: Optional[HttpUrl] = None
     media_type: str = Field(default="text", pattern="^(text|image|video)$")
 
-
 class ReelInput(BaseModel):
     caption: str = Field(default="", max_length=500)
-    video_url: HttpUrl
+    video_url: Optional[HttpUrl] = None
 
+class CallInput(BaseModel):
+    conversation_id: int
+    call_type: str = Field(pattern="^(audio|video)$")
+
+class SignalInput(BaseModel):
+    signal_type: str = Field(pattern="^(offer|answer|ice-candidate|hangup|reject)$")
+    payload: str = Field(default="", max_length=64000)
 
 def current_account(authorization: str | None = Header(default=None), db: Session = Depends(get_db)):
     if not authorization or not authorization.startswith("Bearer "):
@@ -63,8 +108,7 @@ def current_account(authorization: str | None = Header(default=None), db: Sessio
         response = httpx.get(FOXID_ME_URL, headers={"Authorization": authorization}, timeout=8.0)
         if response.status_code != 200:
             raise HTTPException(status_code=401, detail="FoxID session is invalid or expired.")
-        account = response.json()
-        username = account.get("username")
+        username = response.json().get("username")
         if not username:
             raise HTTPException(status_code=401, detail="FoxID account response is invalid.")
     except httpx.HTTPError:
@@ -79,7 +123,6 @@ def current_account(authorization: str | None = Header(default=None), db: Sessio
         raise HTTPException(status_code=403, detail="FoxChat account is disabled.")
     return user
 
-
 def member_conversation(db: Session, conversation_id: int, user_id: int):
     conversation = db.get(Conversation, conversation_id)
     if conversation is None:
@@ -92,11 +135,17 @@ def member_conversation(db: Session, conversation_id: int, user_id: int):
         raise HTTPException(status_code=403, detail="You are not a member of this conversation.")
     return conversation
 
+def get_call_for_user(db: Session, call_id: int, user_id: int):
+    call = db.get(CallSession, call_id)
+    if call is None:
+        raise HTTPException(status_code=404, detail="Call not found.")
+    if user_id not in (call.caller_id, call.callee_id):
+        raise HTTPException(status_code=403, detail="This call is not yours.")
+    return call
 
 @router.get("/chat/me")
 def chat_me(user: User = Depends(current_account)):
     return {"id": user.id, "username": user.username, "display_name": user.display_name}
-
 
 @router.get("/chat/conversations")
 def list_conversations(db: Session = Depends(get_db), user: User = Depends(current_account)):
@@ -112,7 +161,6 @@ def list_conversations(db: Session = Depends(get_db), user: User = Depends(curre
         result.append({"id": conv.id, "title": conv.title, "is_group": conv.is_group, "members": names,
                        "last_message": last.body if last else "", "updated_at": last.created_at if last else conv.created_at})
     return sorted(result, key=lambda x: x["updated_at"], reverse=True)
-
 
 @router.post("/chat/conversations", status_code=201)
 def create_conversation(payload: ConversationInput, db: Session = Depends(get_db), user: User = Depends(current_account)):
@@ -134,7 +182,6 @@ def create_conversation(payload: ConversationInput, db: Session = Depends(get_db
     db.commit()
     return {"id": conv.id, "created": True}
 
-
 @router.get("/chat/conversations/{conversation_id}/messages")
 def list_messages(conversation_id: int, before_id: int | None = None, limit: int = Query(50, ge=1, le=100),
                   db: Session = Depends(get_db), user: User = Depends(current_account)):
@@ -144,9 +191,15 @@ def list_messages(conversation_id: int, before_id: int | None = None, limit: int
         query = query.where(Message.id < before_id)
     rows = db.scalars(query.order_by(Message.id.desc()).limit(limit)).all()
     rows.reverse()
-    return [{"id": m.id, "sender": db.get(User, m.sender_id).username if db.get(User, m.sender_id) else "unknown",
-             "body": m.body, "created_at": m.created_at, "edited_at": m.edited_at} for m in rows]
-
+    result = []
+    for m in rows:
+        sender = db.get(User, m.sender_id)
+        attachment = db.scalar(select(MessageMedia).where(MessageMedia.message_id == m.id))
+        result.append({"id": m.id, "sender": sender.username if sender else "unknown", "body": m.body,
+                       "created_at": m.created_at, "edited_at": m.edited_at,
+                       "media_id": attachment.media_id if attachment else None,
+                       "media_type": attachment.kind if attachment else None})
+    return result
 
 @router.post("/chat/conversations/{conversation_id}/messages", status_code=201)
 def send_message(conversation_id: int, payload: MessageInput, db: Session = Depends(get_db), user: User = Depends(current_account)):
@@ -159,40 +212,188 @@ def send_message(conversation_id: int, payload: MessageInput, db: Session = Depe
     db.refresh(message)
     return {"id": message.id, "sender": user.username, "body": message.body, "created_at": message.created_at}
 
+@router.post("/chat/conversations/{conversation_id}/messages/media", status_code=201)
+async def send_media_message(conversation_id: int, file: UploadFile = File(...),
+                             kind: str = Form(...), db: Session = Depends(get_db),
+                             user: User = Depends(current_account)):
+    member_conversation(db, conversation_id, user.id)
+    if kind not in ("audio", "video", "image"):
+        raise HTTPException(status_code=400, detail="Unsupported attachment type.")
+    asset = await save_upload(file, kind, db, user)
+    label = {"audio": "پیام صوتی", "video": "ویدئو", "image": "تصویر"}[kind]
+    message = Message(conversation_id=conversation_id, sender_id=user.id, body=label, message_type=kind)
+    db.add(message)
+    db.flush()
+    db.add(MessageMedia(message_id=message.id, media_id=asset.id, kind=kind))
+    db.commit()
+    db.refresh(message)
+    return {"id": message.id, "sender": user.username, "body": label, "media_id": asset.id,
+            "media_type": kind, "created_at": message.created_at}
+
+async def save_upload(file: UploadFile, kind: str, db: Session, user: User):
+    content_type = (file.content_type or "").lower().split(";")[0]
+    if content_type not in ALLOWED_TYPES:
+        raise HTTPException(status_code=415, detail="این نوع فایل پشتیبانی نمی‌شود.")
+    if kind == "video" and not content_type.startswith("video/"):
+        raise HTTPException(status_code=415, detail="لطفاً یک فایل ویدئویی انتخاب کن.")
+    if kind == "audio" and not content_type.startswith("audio/"):
+        raise HTTPException(status_code=415, detail="لطفاً یک فایل صوتی انتخاب کن.")
+    if kind == "image" and not content_type.startswith("image/"):
+        raise HTTPException(status_code=415, detail="لطفاً یک تصویر انتخاب کن.")
+    limit = MAX_VIDEO_BYTES if kind == "video" else MAX_AUDIO_BYTES if kind == "audio" else MAX_IMAGE_BYTES
+    data = await file.read(limit + 1)
+    if not data:
+        raise HTTPException(status_code=400, detail="فایل خالی است.")
+    if len(data) > limit:
+        raise HTTPException(status_code=413, detail=f"حجم فایل بیشتر از حد مجاز است (حداکثر {limit // (1024*1024)} مگابایت).")
+    asset = MediaAsset(owner_id=user.id, filename=(file.filename or "upload")[:180],
+                       content_type=content_type, size_bytes=len(data), data=data)
+    db.add(asset)
+    db.flush()
+    return asset
+
+@router.get("/media/{media_id}")
+def get_media(media_id: int, db: Session = Depends(get_db), user: User = Depends(current_account)):
+    asset = db.get(MediaAsset, media_id)
+    if asset is None:
+        raise HTTPException(status_code=404, detail="Media not found.")
+    allowed = asset.owner_id == user.id
+    if not allowed:
+        story = db.scalar(select(Story.id).where(Story.media_url == f"foxchat-media:{media_id}", Story.expires_at > datetime.now(timezone.utc)))
+        reel = db.scalar(select(Reel.id).where(Reel.video_url == f"foxchat-media:{media_id}"))
+        message_access = db.scalar(select(MessageMedia.id).join(Message, Message.id == MessageMedia.message_id)
+            .join(ConversationMember, ConversationMember.conversation_id == Message.conversation_id)
+            .where(MessageMedia.media_id == media_id, ConversationMember.user_id == user.id))
+        allowed = bool(story or reel or message_access)
+    if not allowed:
+        raise HTTPException(status_code=403, detail="You cannot access this media.")
+    return Response(content=asset.data, media_type=asset.content_type,
+                    headers={"Cache-Control": "private, max-age=300", "Content-Disposition": "inline"})
 
 @router.get("/stories")
 def list_stories(db: Session = Depends(get_db), user: User = Depends(current_account)):
     now = datetime.now(timezone.utc)
     rows = db.scalars(select(Story).where(Story.expires_at > now).order_by(Story.created_at.desc()).limit(100)).all()
     return [{"id": s.id, "username": db.get(User, s.user_id).username, "caption": s.caption,
-             "media_url": s.media_url, "media_type": s.media_type, "created_at": s.created_at,
-             "expires_at": s.expires_at} for s in rows]
-
+             "media_url": s.media_url if s.media_url and not s.media_url.startswith("foxchat-media:") else None,
+             "media_id": int(s.media_url.split(":")[1]) if s.media_url and s.media_url.startswith("foxchat-media:") else None,
+             "media_type": s.media_type, "created_at": s.created_at, "expires_at": s.expires_at} for s in rows]
 
 @router.post("/stories", status_code=201)
 def create_story(payload: StoryInput, db: Session = Depends(get_db), user: User = Depends(current_account)):
-    if payload.media_type != "text" and not payload.media_url:
-        raise HTTPException(status_code=400, detail="A media URL is required for image or video stories.")
-    story = Story(user_id=user.id, caption=payload.caption, media_url=str(payload.media_url) if payload.media_url else None,
+    story = Story(user_id=user.id, caption=payload.caption,
+                  media_url=str(payload.media_url) if payload.media_url else None,
                   media_type=payload.media_type, expires_at=datetime.now(timezone.utc) + timedelta(hours=24))
     db.add(story)
     db.commit()
     db.refresh(story)
     return {"id": story.id, "expires_at": story.expires_at}
 
+@router.post("/stories/upload", status_code=201)
+async def create_media_story(file: UploadFile = File(...), caption: str = Form(default=""),
+                             kind: str = Form(...), db: Session = Depends(get_db),
+                             user: User = Depends(current_account)):
+    if kind not in ("image", "video"):
+        raise HTTPException(status_code=400, detail="Story media must be an image or video.")
+    asset = await save_upload(file, kind, db, user)
+    story = Story(user_id=user.id, caption=caption[:500], media_url=f"foxchat-media:{asset.id}",
+                  media_type=kind, expires_at=datetime.now(timezone.utc) + timedelta(hours=24))
+    db.add(story)
+    db.commit()
+    db.refresh(story)
+    return {"id": story.id, "media_id": asset.id, "expires_at": story.expires_at}
 
 @router.get("/reels")
 def list_reels(offset: int = Query(0, ge=0), limit: int = Query(20, ge=1, le=50),
                db: Session = Depends(get_db), user: User = Depends(current_account)):
     rows = db.scalars(select(Reel).order_by(Reel.created_at.desc()).offset(offset).limit(limit)).all()
     return [{"id": r.id, "username": db.get(User, r.user_id).username, "caption": r.caption,
-             "video_url": r.video_url, "created_at": r.created_at} for r in rows]
-
+             "video_url": r.video_url if not r.video_url.startswith("foxchat-media:") else None,
+             "media_id": int(r.video_url.split(":")[1]) if r.video_url.startswith("foxchat-media:") else None,
+             "created_at": r.created_at} for r in rows]
 
 @router.post("/reels", status_code=201)
 def create_reel(payload: ReelInput, db: Session = Depends(get_db), user: User = Depends(current_account)):
+    if not payload.video_url:
+        raise HTTPException(status_code=400, detail="Upload a video file or provide a video URL.")
     reel = Reel(user_id=user.id, caption=payload.caption, video_url=str(payload.video_url))
     db.add(reel)
     db.commit()
     db.refresh(reel)
     return {"id": reel.id, "created_at": reel.created_at}
+
+@router.post("/reels/upload", status_code=201)
+async def create_reel_upload(file: UploadFile = File(...), caption: str = Form(default=""),
+                             db: Session = Depends(get_db), user: User = Depends(current_account)):
+    asset = await save_upload(file, "video", db, user)
+    reel = Reel(user_id=user.id, caption=caption[:500], video_url=f"foxchat-media:{asset.id}")
+    db.add(reel)
+    db.commit()
+    db.refresh(reel)
+    return {"id": reel.id, "media_id": asset.id, "created_at": reel.created_at}
+
+@router.post("/calls", status_code=201)
+def start_call(payload: CallInput, db: Session = Depends(get_db), user: User = Depends(current_account)):
+    member_conversation(db, payload.conversation_id, user.id)
+    members = db.scalars(select(ConversationMember).where(ConversationMember.conversation_id == payload.conversation_id)).all()
+    peers = [m.user_id for m in members if m.user_id != user.id]
+    if len(peers) != 1:
+        raise HTTPException(status_code=400, detail="تماس فعلاً فقط در گفتگوی دونفره پشتیبانی می‌شود.")
+    existing = db.scalar(select(CallSession).where(
+        CallSession.conversation_id == payload.conversation_id,
+        CallSession.status.in_(["ringing", "active"])))
+    if existing:
+        raise HTTPException(status_code=409, detail="در این گفتگو تماس دیگری در جریان است.")
+    call = CallSession(conversation_id=payload.conversation_id, caller_id=user.id,
+                       callee_id=peers[0], call_type=payload.call_type, status="ringing")
+    db.add(call)
+    db.commit()
+    db.refresh(call)
+    return {"id": call.id, "call_type": call.call_type, "status": call.status, "peer": db.get(User, peers[0]).username}
+
+@router.get("/calls/incoming")
+def incoming_calls(db: Session = Depends(get_db), user: User = Depends(current_account)):
+    rows = db.scalars(select(CallSession).where(CallSession.callee_id == user.id,
+        CallSession.status == "ringing").order_by(CallSession.created_at.desc()).limit(10)).all()
+    return [{"id": c.id, "call_type": c.call_type, "caller": db.get(User, c.caller_id).username,
+             "conversation_id": c.conversation_id, "created_at": c.created_at} for c in rows]
+
+@router.post("/calls/{call_id}/accept")
+def accept_call(call_id: int, db: Session = Depends(get_db), user: User = Depends(current_account)):
+    call = get_call_for_user(db, call_id, user.id)
+    if call.callee_id != user.id or call.status != "ringing":
+        raise HTTPException(status_code=409, detail="This call cannot be accepted.")
+    call.status = "active"
+    db.commit()
+    return {"status": call.status}
+
+@router.get("/calls/{call_id}/signals")
+def get_call_signals(call_id: int, after_id: int = Query(0, ge=0),
+                     db: Session = Depends(get_db), user: User = Depends(current_account)):
+    get_call_for_user(db, call_id, user.id)
+    rows = db.scalars(select(CallSignal).where(CallSignal.call_id == call_id,
+        CallSignal.id > after_id, CallSignal.sender_id != user.id).order_by(CallSignal.id.asc()).limit(100)).all()
+    return [{"id": s.id, "type": s.signal_type, "payload": s.payload} for s in rows]
+
+@router.post("/calls/{call_id}/signals", status_code=201)
+def send_call_signal(call_id: int, payload: SignalInput, db: Session = Depends(get_db),
+                     user: User = Depends(current_account)):
+    call = get_call_for_user(db, call_id, user.id)
+    if call.status not in ("ringing", "active") and payload.signal_type != "hangup":
+        raise HTTPException(status_code=409, detail="Call is no longer active.")
+    signal = CallSignal(call_id=call.id, sender_id=user.id, signal_type=payload.signal_type, payload=payload.payload)
+    db.add(signal)
+    if payload.signal_type in ("hangup", "reject"):
+        call.status = "ended" if payload.signal_type == "hangup" else "rejected"
+        call.ended_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(signal)
+    return {"id": signal.id}
+
+@router.post("/calls/{call_id}/end")
+def end_call(call_id: int, db: Session = Depends(get_db), user: User = Depends(current_account)):
+    call = get_call_for_user(db, call_id, user.id)
+    call.status = "ended"
+    call.ended_at = datetime.now(timezone.utc)
+    db.commit()
+    return {"status": "ended"}
