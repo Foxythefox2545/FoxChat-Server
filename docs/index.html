@@ -46,6 +46,8 @@
         <div class="profile-chip"><div class="avatar avatar-self">F</div><div><strong id="sideUsername">Preview user</strong><small>Local demo</small></div><span class="online-dot"></span></div>
         <nav class="main-nav" aria-label="Main navigation">
           <button class="nav-item active" data-page="chats"><span>▤</span> Messages <b>2</b></button>
+          <button class="nav-item" data-page="stories"><span>◉</span> Stories</button>
+          <button class="nav-item" data-page="reels"><span>▷</span> Reels</button>
           <button class="nav-item" data-page="contacts"><span>♧</span> Contacts</button>
           <button class="nav-item" data-page="videoland"><span>▶</span> VideoLand <em>SOON</em></button>
           <button class="nav-item" data-page="profile"><span>◉</span> My profile</button>
@@ -77,6 +79,30 @@
               <p class="demo-caption">LOCAL PREVIEW · Messages are not delivered to anyone</p>
             </section>
           </div>
+        </section>
+
+
+        <section class="page-content hidden" id="storiesPage">
+          <div class="section-intro"><h3>Stories</h3><p>Little moments from your FoxChat circle. Demo stories are visible only in this browser.</p></div>
+          <form class="story-create" id="storyForm"><input id="storyText" maxlength="100" placeholder="Share a short moment..." aria-label="Story text" required><button class="primary-button compact" type="submit">＋ Add story</button></form>
+          <div class="story-strip" id="storyStrip">
+            <button class="story-card story-own" data-story="Your story"><span class="story-ring"><span class="story-avatar">＋</span></span><strong>Your story</strong><small>Create a text story</small></button>
+            <button class="story-card story-sky" data-story="Alex: Just enjoying the day ✨"><span class="story-ring"><span class="story-avatar">A</span></span><strong>Alex</strong><small>2h ago</small></button>
+            <button class="story-card story-violet" data-story="Jamie: New game night! 🎮"><span class="story-ring"><span class="story-avatar">J</span></span><strong>Jamie</strong><small>5h ago</small></button>
+            <button class="story-card story-fox" data-story="Foxy: Hello from the Fox universe 🦊"><span class="story-ring"><span class="story-avatar">🦊</span></span><strong>Foxy</strong><small>8h ago</small></button>
+          </div>
+          <div class="story-viewer hidden" id="storyViewer"><button class="story-close" id="closeStory" type="button" aria-label="Close story">×</button><span class="story-viewer-label">FOXCHAT STORY · PREVIEW</span><p id="storyViewerText"></p><small>Sample content · Stories are not published online</small></div>
+          <p class="demo-caption left-caption">Story expiry and sharing are visual concepts only; no online upload or 24-hour timer is active yet.</p>
+        </section>
+
+        <section class="page-content hidden" id="reelsPage">
+          <div class="section-intro reels-heading"><div><h3>Reels</h3><p>Short videos, creative clips and moments from the Fox community.</p></div><span class="coming-soon">VIDEO UPLOAD · PLANNED</span></div>
+          <div class="reels-grid">
+            <article class="reel-card"><div class="reel-video reel-one"><span class="reel-play">▶</span><span class="reel-tag">FOX GAMING</span><span class="reel-caption">A new adventure begins 🦊</span></div><div class="reel-meta"><strong>Foxy Creator</strong><small>@foxy_demo · Sample reel</small><div class="reel-actions"><button data-reel-like type="button">♡ <span>24</span></button><button data-reel-save type="button">▱ Save</button></div></div></article>
+            <article class="reel-card"><div class="reel-video reel-two"><span class="reel-play">▶</span><span class="reel-tag">GAME MOMENTS</span><span class="reel-caption">Level complete! ✨</span></div><div class="reel-meta"><strong>Alex</strong><small>@alex_sample · Sample reel</small><div class="reel-actions"><button data-reel-like type="button">♡ <span>18</span></button><button data-reel-save type="button">▱ Save</button></div></div></article>
+            <article class="reel-card"><div class="reel-video reel-three"><span class="reel-play">▶</span><span class="reel-tag">CREATIVE</span><span class="reel-caption">Color your world 💫</span></div><div class="reel-meta"><strong>Jamie</strong><small>@jamie_sample · Sample reel</small><div class="reel-actions"><button data-reel-like type="button">♡ <span>31</span></button><button data-reel-save type="button">▱ Save</button></div></div></article>
+          </div>
+          <p class="demo-caption left-caption">These are animated-style placeholders, not actual uploaded videos. Real video hosting and playback need a media backend.</p>
         </section>
 
         <section class="page-content hidden" id="contactsPage">
