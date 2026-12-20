@@ -151,10 +151,31 @@ applyFoxSettings();
 
 async function renderProfile(){
  const body=document.getElementById('tabBody'),username=document.getElementById('helloName').textContent;
- body.innerHTML='<div class="profile-editor"><div class="profile-banner" id="profileBanner"><div class="profile-avatar" id="profileAvatar">🦊</div></div><div class="profile-details"><h3>'+safe(username)+'</h3><p class="sub">پروفایل عمومی FoxChat</p><div class="profile-controls"><label>عکس پروفایل<input class="input" id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label><button class="secondary" onclick="uploadProfileImage(\'avatar\')">بارگذاری عکس پروفایل</button><button class="secondary" onclick="removeProfileImage(\'avatar\')">حذف عکس پروفایل</button><label>بنر پروفایل<input class="input" id="bannerFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label><button class="secondary" onclick="uploadProfileImage(\'banner\')">بارگذاری بنر</button><button class="secondary" onclick="removeProfileImage(\'banner\')">حذف بنر</button><p class="note">فرمت‌های JPG، PNG، WebP و GIF؛ حداکثر ۵ مگابایت برای هر تصویر.</p></div><button class="secondary" onclick="logout()">خروج از حساب</button></div></div>';
+ body.innerHTML='<div class="profile-editor"><div class="profile-banner" id="profileBanner"><div class="profile-avatar" id="profileAvatar">🦊</div></div><div class="profile-details"><h3>'+safe(username)+'</h3><p class="sub">پروفایل عمومی FoxChat</p><div class="profile-controls"><label>عکس پروفایل<input class="input" id="avatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label><button type="button" class="secondary" id="uploadAvatarBtn">بارگذاری عکس پروفایل</button><button type="button" class="secondary" onclick="removeProfileImage(\'avatar\')">حذف عکس پروفایل</button><label>بنر پروفایل<input class="input" id="bannerFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label><button type="button" class="secondary" id="uploadBannerBtn">بارگذاری بنر</button><button type="button" class="secondary" onclick="removeProfileImage(\'banner\')">حذف بنر</button><div id="profileUploadStatus" class="status" role="status" aria-live="polite">ابتدا تصویر را انتخاب کن.</div><p class="note">فرمت‌های JPG، PNG، WebP و GIF؛ حداکثر ۵ مگابایت برای هر تصویر.</p></div><button type="button" class="secondary" onclick="logout()">خروج از حساب</button></div></div>';
+ document.getElementById('uploadAvatarBtn').addEventListener('click',()=>uploadProfileImage('avatar'));
+ document.getElementById('uploadBannerBtn').addEventListener('click',()=>uploadProfileImage('banner'));
+ for(const kind of ['avatar','banner'])document.getElementById(kind+'File').addEventListener('change',e=>{const status=document.getElementById('profileUploadStatus');if(status)status.textContent=e.target.files?.[0]?'انتخاب شد: '+e.target.files[0].name:'ابتدا تصویر را انتخاب کن.';});
  try{const p=await api('/profile');if(p.avatar_media_id){const u=await foxMediaUrl(p.avatar_media_id);document.getElementById('profileAvatar').innerHTML='<img src="'+u+'" alt="عکس پروفایل">';}if(p.banner_media_id){const u=await foxMediaUrl(p.banner_media_id),b=document.getElementById('profileBanner');b.style.backgroundImage='linear-gradient(180deg,transparent,#071522aa),url("'+u+'")';b.classList.add('has-banner');}}catch(e){toast(e.message);}
 }
-async function uploadProfileImage(kind){const input=document.getElementById(kind==='avatar'?'avatarFile':'bannerFile'),file=input?.files?.[0];if(!file){toast('اول یک تصویر انتخاب کن.');return;}try{await foxUpload('/profile/'+kind,file);toast(kind==='avatar'?'عکس پروفایل ذخیره شد.':'بنر پروفایل ذخیره شد.');await renderProfile();}catch(e){toast(e.message);}}
+async function uploadProfileImage(kind){
+ const input=document.getElementById(kind==='avatar'?'avatarFile':'bannerFile');
+ const file=input?.files?.[0],status=document.getElementById('profileUploadStatus');
+ const button=document.getElementById(kind==='avatar'?'uploadAvatarBtn':'uploadBannerBtn');
+ if(!file){if(status)status.textContent='اول یک تصویر انتخاب کن.';toast('اول یک تصویر انتخاب کن.');return;}
+ if(!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type)){if(status)status.textContent='فرمت تصویر پشتیبانی نمی‌شود.';toast('فقط JPG، PNG، WebP یا GIF مجاز است.');return;}
+ if(file.size>5*1024*1024){if(status)status.textContent='حجم تصویر بیشتر از ۵ مگابایت است.';toast('حجم تصویر باید حداکثر ۵ مگابایت باشد.');return;}
+ const oldText=button?.textContent;if(button){button.disabled=true;button.textContent='در حال بارگذاری…';}
+ if(status)status.textContent='در حال ارسال تصویر به سرور…';
+ try{
+  const result=await foxUpload('/profile/'+kind,file);
+  if(!result.updated)throw new Error('سرور ذخیره تصویر را تأیید نکرد.');
+  toast(kind==='avatar'?'عکس پروفایل ذخیره شد.':'بنر پروفایل ذخیره شد.');
+  if(status)status.textContent='تصویر با موفقیت ذخیره شد.';
+  await renderProfile();
+ }catch(e){if(status)status.textContent='خطا در بارگذاری: '+(e.message||'خطای ناشناخته');toast(e.message||'بارگذاری ناموفق بود.');}
+ finally{if(button){button.disabled=false;button.textContent=oldText||'بارگذاری';}}
+}
+window.uploadProfileImage=uploadProfileImage;
 async function removeProfileImage(kind){try{await api('/profile/'+kind,{method:'DELETE'});toast('تصویر حذف شد.');await renderProfile();}catch(e){toast(e.message);}}
 async function viewFoxProfile(username){
  try{const p=await api('/profiles/'+encodeURIComponent(username)),body=document.getElementById('tabBody');body.innerHTML='<button class="back" onclick="showTab(\'چت‌ها\',document.querySelector(\'.navbtn.active\'))">← بازگشت</button><div class="profile-editor"><div class="profile-banner" id="publicProfileBanner"><div class="profile-avatar" id="publicProfileAvatar">🦊</div></div><div class="profile-details"><h3>'+safe(p.username)+'</h3><p class="sub">پروفایل FoxChat</p></div></div>';if(p.avatar_media_id){const u=await foxMediaUrl(p.avatar_media_id);document.getElementById('publicProfileAvatar').innerHTML='<img src="'+u+'" alt="عکس پروفایل">';}if(p.banner_media_id){const u=await foxMediaUrl(p.banner_media_id),b=document.getElementById('publicProfileBanner');b.style.backgroundImage='linear-gradient(180deg,transparent,#071522aa),url("'+u+'")';b.classList.add('has-banner');}}
