@@ -20,6 +20,9 @@ allowed_origins = [
     if origin.strip()
 ]
 
+if "https://videoland.onrender.com" not in allowed_origins:
+    allowed_origins.append("https://videoland.onrender.com")
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
