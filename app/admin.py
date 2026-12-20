@@ -36,6 +36,17 @@ class AdminAction(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), index=True)
 
 
+class SystemLog(Base):
+    __tablename__ = "system_logs"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    level: Mapped[str] = mapped_column(String(12), index=True)
+    method: Mapped[str] = mapped_column(String(10))
+    path: Mapped[str] = mapped_column(String(300), index=True)
+    status_code: Mapped[int] = mapped_column(Integer, index=True)
+    details: Mapped[str] = mapped_column(String(500), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), index=True)
+
+
 class ContentReport(Base):
     __tablename__ = "content_reports"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -185,3 +196,14 @@ def admin_audit(offset: int = 0, limit: int = 50, db: Session = Depends(get_db),
     return [{"id": row.id, "admin": (db.get(User, row.admin_user_id).username if db.get(User, row.admin_user_id) else "unknown"),
              "action": row.action, "target_type": row.target_type, "target_id": row.target_id,
              "details": row.details, "created_at": row.created_at} for row in rows]
+
+
+@router.get("/logs")
+def admin_system_logs(offset: int = 0, limit: int = 100, db: Session = Depends(get_db),
+                      admin: User = Depends(require_admin)):
+    limit = min(max(1, limit), 200)
+    rows = db.scalars(select(SystemLog).order_by(SystemLog.created_at.desc())
+                      .offset(max(0, offset)).limit(limit)).all()
+    return [{"id": row.id, "level": row.level, "method": row.method, "path": row.path,
+             "status_code": row.status_code, "details": row.details, "created_at": row.created_at}
+            for row in rows]
