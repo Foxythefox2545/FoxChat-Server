@@ -1,8 +1,10 @@
 """FoxChat API entry point."""
 import os
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+from time import perf_counter
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -10,8 +12,8 @@ from . import models  # noqa: F401 - register models with SQLAlchemy metadata
 from .auth.foxid import router as foxid_router
 from .auth.session import router as session_router
 from .chat import router as chat_router
-from .admin import router as admin_router, reports_router
-from .database import Base, engine
+from .admin import router as admin_router, reports_router, SystemLog
+from .database import Base, engine, SessionLocal
 
 
 @asynccontextmanager
@@ -64,3 +66,37 @@ def root():
 @app.get("/health", tags=["general"])
 def health():
     return {"status": "ok"}
+
+
+@app.middleware("http")
+async def capture_api_error_logs(request: Request, call_next):
+    started = perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception as exc:
+        if request.url.path.startswith("/api/"):
+            db = SessionLocal()
+            try:
+                db.add(SystemLog(level="ERROR", method=request.method[:10],
+                    path=request.url.path[:300], status_code=500,
+                    details=type(exc).__name__[:500], created_at=datetime.now(timezone.utc)))
+                db.commit()
+            except Exception:
+                db.rollback()
+            finally:
+                db.close()
+        raise
+    if request.url.path.startswith("/api/") and response.status_code >= 400:
+        db = SessionLocal()
+        try:
+            db.add(SystemLog(level="WARNING" if response.status_code < 500 else "ERROR",
+                method=request.method[:10], path=request.url.path[:300],
+                status_code=response.status_code,
+                details=f"request failed ({(perf_counter() - started) * 1000:.0f} ms)",
+                created_at=datetime.now(timezone.utc)))
+            db.commit()
+        except Exception:
+            db.rollback()
+        finally:
+            db.close()
+    return response
